@@ -4116,12 +4116,12 @@
       <section class="about-stats">
         <div class="about-stat"><strong>${state.catalog.filter((item) => item.type !== 'quote').length}</strong><span>学习资料</span></div>
         <div class="about-stat"><strong>${state.quotes.length}</strong><span>优美句子</span></div>
-        <div class="about-stat"><strong>${escapeHTML(content.meta?.accountCount || 79)}</strong><span>学生账号</span></div>
+        <div class="about-stat"><strong>${escapeHTML(window.WM_CLOUD?.accounts?.length || content.meta?.accountCount || 80)}</strong><span>学生账号</span></div>
       </section>
       <div class="about-grid" style="margin-top:12px">
         <article class="about-card">
           <h2>个人稍后再读机制</h2>
-          <p>79 个账号各自拥有独立的稍后再读夹。收藏按账号分片写入云端键值存储；换设备或重新登录后，只恢复当前账号自己的记录。</p>
+          <p>80 个账号各自拥有独立的稍后再读夹。收藏按账号分片写入云端键值存储；换设备或重新登录后，只恢复当前账号自己的记录。</p>
         </article>
         <article class="about-card">
           <h2>实时公开资讯机制</h2>
