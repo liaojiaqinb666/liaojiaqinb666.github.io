@@ -7,7 +7,7 @@ window.WENMAI_CONTENT = {
   meta: {
     title: '语文 × 电商跨学科语料库',
     subtitle: '阅读 · 写作 · 人物 · AI · 电商',
-    accountCount: 79,
+    accountCount: 80,
     updatedAt: '2026-12-22',
     schedule: '每日自动检索更新'
   },
