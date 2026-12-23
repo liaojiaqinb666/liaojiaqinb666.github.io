@@ -6840,6 +6840,7 @@ window.EXAMPLE_ESSAYS = [
     liveNewsAt: null,
     liveNewsError: '',
     showSupportCards: false,
+    directoryOpen: '',
     toastTimer: null
   };
 
@@ -6905,7 +6906,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-10', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -8174,6 +8175,89 @@ window.EXAMPLE_ESSAYS = [
     `;
   }
 
+  const DIRECTORY_GROUPS = [
+    {
+      id: 'reading',
+      order: '01',
+      title: '读写与真题',
+      items: [
+        { href: 'shenzhen-exam.html', icon: '真', label: '深圳3+证书作文真题', caption: '最近6年真题与完整例文' },
+        { href: 'monthly.html', icon: '月', label: '每月热点作文素材', caption: '12个月归档与写作训练' },
+        { href: 'writing.html', icon: '写', label: '写作工坊与例文', caption: '写作方法、范文与例段' },
+        { href: 'rhetoric.html', icon: '辞', label: '独立修辞库', caption: '定义、例句、解释与例段' }
+      ]
+    },
+    {
+      id: 'literature',
+      order: '02',
+      title: '文学与表达',
+      items: [
+        { href: 'quotes.html', icon: '句', label: '优美句子摘抄', caption: '原句、出处、主题与例段' },
+        { href: 'discover.html?cat=classics', icon: '典', label: '古典诗学与诗话', caption: '原典观点与古今转译' },
+        { href: 'guide.html', icon: '导', label: '议论文写作指导', caption: '审题、立意与论证训练' }
+      ]
+    },
+    {
+      id: 'people-business',
+      order: '03',
+      title: '人物与商业',
+      items: [
+        { href: 'people.html', icon: '人', label: '人物通讯', caption: '人物事迹、选择与写作角度' },
+        { href: 'entrepreneurs.html', icon: '企', label: '600位企业家', caption: '企业家档案与议论文素材' },
+        { href: 'discover.html?cat=ecommerce', icon: '商', label: '电商与品牌', caption: '消费、平台与品牌案例' }
+      ]
+    },
+    {
+      id: 'technology',
+      order: '04',
+      title: '科技与资讯',
+      items: [
+        { href: 'discover.html?cat=tech', icon: '科', label: '科技公司与 AI', caption: '科学家、企业与技术议题' },
+        { href: 'hotspots.html', icon: '闻', label: '权威实时资讯', caption: '央视新闻、澎湃、中国新闻网' },
+        { href: 'discover.html?q=亲情', icon: '情', label: '亲情友情专题', caption: '亲情、友情与成长材料' }
+      ]
+    }
+  ];
+
+  function directoryItemIsActive(item) {
+    const target = new URL(item.href, location.href);
+    const current = new URL(location.href);
+    target.hash = '';
+    current.hash = '';
+    return target.pathname === current.pathname && target.search === current.search;
+  }
+
+  function closeDirectoryMenu() {
+    state.directoryOpen = '';
+    document.querySelectorAll('[data-directory-group]').forEach((section) => {
+      section.classList.remove('open');
+      const trigger = section.querySelector('[data-directory-toggle]');
+      const submenu = section.querySelector('.side-library-submenu');
+      trigger?.setAttribute('aria-expanded', 'false');
+      if (submenu) submenu.hidden = true;
+    });
+  }
+
+  function toggleDirectoryMenu(groupId) {
+    const next = state.directoryOpen === groupId ? '' : groupId;
+    state.directoryOpen = next;
+    document.querySelectorAll('[data-directory-group]').forEach((section) => {
+      const open = section.dataset.directoryGroup === next;
+      section.classList.toggle('open', open);
+      const trigger = section.querySelector('[data-directory-toggle]');
+      const submenu = section.querySelector('.side-library-submenu');
+      trigger?.setAttribute('aria-expanded', String(open));
+      if (!submenu) return;
+      submenu.hidden = !open;
+      if (open) {
+        const rect = trigger.getBoundingClientRect();
+        const menuHeight = Math.min(submenu.scrollHeight || 280, window.innerHeight - 32);
+        const top = Math.max(16, Math.min(rect.top - 4, window.innerHeight - menuHeight - 16));
+        submenu.style.setProperty('--directory-top', `${top}px`);
+      }
+    });
+  }
+
   function bottomNavMarkup() {
     const links = [
       { id: 'home', href: 'home.html', icon: '首', label: '首页' },
@@ -8196,7 +8280,6 @@ window.EXAMPLE_ESSAYS = [
         </a>
       `).join('');
     const favoriteLink = links.find((link) => link.id === 'favorites');
-    const active = (id) => PAGE === id ? 'active' : '';
     return `
       <div class="side-mobile-brand">
         <span class="topbar-mark">文</span>
@@ -8207,31 +8290,28 @@ window.EXAMPLE_ESSAYS = [
         <div class="side-quick-links">${quickLinks}</div>
         <nav class="side-library" aria-label="素材目录">
           <div class="side-library-head"><span>素材目录</span><small>DIRECTORY</small></div>
-          <section class="side-library-group">
-            <h4>读写与真题</h4>
-            <a href="shenzhen-exam.html" class="${active('shenzhenExam')}"><i>真</i><span>深圳3+证书作文真题</span></a>
-            <a href="monthly.html" class="${active('monthly')}"><i>月</i><span>每月热点作文素材</span></a>
-            <a href="writing.html" class="${active('writing')}"><i>写</i><span>写作工坊与例文</span></a>
-            <a href="rhetoric.html" class="${active('rhetoric')}"><i>辞</i><span>独立修辞库</span></a>
-          </section>
-          <section class="side-library-group">
-            <h4>文学与表达</h4>
-            <a href="quotes.html" class="${active('quotes')}"><i>句</i><span>优美句子摘抄</span></a>
-            <a href="discover.html?cat=classics"><i>典</i><span>古典诗学与诗话</span></a>
-            <a href="guide.html" class="${active('guide')}"><i>导</i><span>议论文指导</span></a>
-          </section>
-          <section class="side-library-group">
-            <h4>人物与商业</h4>
-            <a href="people.html" class="${active('people')}"><i>人</i><span>人物通讯</span></a>
-            <a href="entrepreneurs.html" class="${active('entrepreneurs')}"><i>企</i><span>600 位企业家</span></a>
-            <a href="discover.html?cat=ecommerce"><i>商</i><span>电商与品牌</span></a>
-          </section>
-          <section class="side-library-group">
-            <h4>科技与资讯</h4>
-            <a href="discover.html?cat=tech"><i>科</i><span>科技公司与 AI</span></a>
-            <a href="hotspots.html" class="${active('hotspots')}"><i>闻</i><span>权威实时资讯</span></a>
-            <a href="discover.html?q=亲情"><i>情</i><span>亲情友情专题</span></a>
-          </section>
+          ${DIRECTORY_GROUPS.map((group) => {
+            const groupActive = group.items.some(directoryItemIsActive);
+            return `
+              <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}">
+                <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
+                  <span class="directory-order">${group.order}</span>
+                  <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b><small>${group.items.length} 个独立页面</small></span>
+                  <i aria-hidden="true">⌄</i>
+                </button>
+                <div class="side-library-submenu" hidden>
+                  <div class="directory-popover-title"><span>${escapeHTML(group.title)}</span><small>选择二级目录进入页面</small></div>
+                  ${group.items.map((item) => `
+                    <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}">
+                      <span class="directory-item-icon">${escapeHTML(item.icon)}</span>
+                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(item.caption)}</small></span>
+                      <em>进入 →</em>
+                    </a>
+                  `).join('')}
+                </div>
+              </section>
+            `;
+          }).join('')}
         </nav>
         <div class="side-favorite-link">
           <a href="${favoriteLink.href}" class="${PAGE === favoriteLink.id ? 'active' : ''}" ${PAGE === favoriteLink.id ? 'aria-current="page"' : ''}>
@@ -8309,6 +8389,16 @@ window.EXAMPLE_ESSAYS = [
 
   function bindGlobalFavoriteClicks() {
     document.addEventListener('click', (event) => {
+      const directoryToggle = event.target.closest('[data-directory-toggle]');
+      if (directoryToggle) {
+        event.preventDefault();
+        event.stopPropagation();
+        toggleDirectoryMenu(directoryToggle.dataset.directoryToggle);
+        return;
+      }
+      if (state.directoryOpen && !event.target.closest('[data-directory-group]')) {
+        closeDirectoryMenu();
+      }
       const searchTrigger = event.target.closest('[data-global-search]');
       if (searchTrigger) {
         event.preventDefault();
@@ -8369,6 +8459,10 @@ window.EXAMPLE_ESSAYS = [
       }
     });
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.directoryOpen) {
+        closeDirectoryMenu();
+        return;
+      }
       const target = event.target;
       const typing = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
       const shortcut = (event.key === '/' && !typing) ||
@@ -8377,6 +8471,8 @@ window.EXAMPLE_ESSAYS = [
       event.preventDefault();
       openSearchTransition(document.querySelector('[data-global-search]'));
     });
+    window.addEventListener('resize', closeDirectoryMenu);
+    document.getElementById('bottomNav')?.addEventListener('scroll', closeDirectoryMenu, { passive: true });
     document.addEventListener('pointerover', (event) => {
       const link = event.target.closest('a[href]');
       if (!link || event.pointerType === 'touch') return;
@@ -8387,7 +8483,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-10', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -8395,7 +8491,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-10', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -8889,7 +8985,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-10', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -9190,6 +9286,20 @@ window.EXAMPLE_ESSAYS = [
     `;
   }
 
+  const DISCOVER_CHANNELS = {
+    all: { kicker: 'LEARNING LIBRARY', title: '发现', description: '按清晰的主题频道查找人物、案例、修辞、真题与完整例文。' },
+    writing: { kicker: 'WRITING', title: '范文与写作', description: '聚焦议论文、记叙文、时评、例段与可直接仿写的写作方法。' },
+    people: { kicker: 'PEOPLE', title: '人物与故事', description: '从人物处境、关键选择与实际行动中提炼可用于作文的论证材料。' },
+    tech: { kicker: 'TECHNOLOGY', title: '科技与公司', description: '查看科技企业、产业路径、研发体系及其社会责任与风险边界。' },
+    ai: { kicker: 'ARTIFICIAL INTELLIGENCE', title: '人工智能与未来', description: '比较国内外 AI 人物、模型产品、技术路线与治理议题。' },
+    ecommerce: { kicker: 'ECOMMERCE', title: '电商与品牌', description: '围绕消费者、平台规则、供应链、品牌表达与商业伦理组织材料。' },
+    current: { kicker: 'CURRENT AFFAIRS', title: '时事与公共议题', description: '从公开事实出发，理解政策、科技、消费与社会治理之间的关系。' },
+    classics: { kicker: 'CLASSICS', title: '古典诗学与文脉', description: '阅读诗话、文论与原典，把古典判断转化为现代写作方法。' },
+    quotes: { kicker: 'QUOTES', title: '优美句子与摘抄', description: '按主题查找原句、出处、适用方向与可以直接使用的例段。' },
+    rhetoric: { kicker: 'RHETORIC', title: '修辞与表达', description: '从定义、例句、解释与使用边界出发，理解修辞怎样改变表达效果。' },
+    exam: { kicker: 'EXAM ARCHIVE', title: '深圳3+证书作文真题', description: '集中查看近六年作文真题、材料拆解、写作方向、例段与完整例文。' }
+  };
+
   function renderDiscover() {
     const app = document.getElementById('app');
     const params = new URLSearchParams(location.search);
@@ -9202,17 +9312,40 @@ window.EXAMPLE_ESSAYS = [
       { id: 'all', label: '全部' },
       ...categoryIds.map((id) => ({ id, label: categoryLabel(id) }))
     ];
+    const requestedQuery = state.discoverQuery.trim();
+    const activeChannel = requestedQuery
+      ? {
+          kicker: 'TOPIC COLLECTION',
+          title: `“${requestedQuery}”专题`,
+          description: '围绕当前关键词汇总主资料、例段、真题与延伸阅读，结果直接展开。'
+        }
+      : (DISCOVER_CHANNELS[state.discoverCategory] || DISCOVER_CHANNELS.all);
+    document.body.dataset.channel = requestedQuery ? 'topic' : state.discoverCategory;
 
     app.innerHTML = `
-      <header class="explore-head">
-        <div>
-          <span>DISCOVER</span>
-          <h1>发现</h1>
-          <p id="discoverCount">正在整理资料…</p>
+      <section class="explore-masthead">
+        <div class="explore-title-block">
+          <span id="discoverKicker">${escapeHTML(activeChannel.kicker)}</span>
+          <h1 id="discoverTitle">${escapeHTML(activeChannel.title)}</h1>
+          <p id="discoverDescription">${escapeHTML(activeChannel.description)}</p>
         </div>
-      </header>
-      <div class="explore-category-row" id="discoverCategoryTabs">
-        ${categories.map((cat) => `<button class="explore-category ${cat.id === state.discoverCategory ? 'active' : ''}" type="button" data-discover-cat="${cat.id}">${escapeHTML(cat.label)}</button>`).join('')}
+        <div class="explore-overview">
+          <div><b id="discoverTotal">—</b><span>当前资料</span></div>
+          <div><b>${categories.length - 1}</b><span>主题频道</span></div>
+        </div>
+      </section>
+      <nav class="explore-channel-grid" id="discoverCategoryTabs" aria-label="资料频道">
+        ${categories.map((cat, index) => `
+          <button class="explore-channel ${cat.id === state.discoverCategory ? 'active' : ''}" type="button" data-discover-cat="${cat.id}">
+            <small>${String(index + 1).padStart(2, '0')}</small>
+            <b>${escapeHTML(cat.label)}</b>
+            <span>进入频道 →</span>
+          </button>
+        `).join('')}
+      </nav>
+      <div class="explore-list-head">
+        <div><span>CONTENT LIST</span><h2 id="discoverListTitle">${escapeHTML(activeChannel.title)}</h2></div>
+        <b id="discoverCount">正在整理资料…</b>
       </div>
       <section class="explore-list" id="discoverGrid"></section>
       <div class="load-row"><button class="soft-btn" id="discoverMore" type="button">加载更多</button></div>
@@ -9239,6 +9372,8 @@ window.EXAMPLE_ESSAYS = [
       document.getElementById('discoverCount').textContent = query
         ? `“${query}” · ${allItems.length} 条结果`
         : `${activeLabel} · ${allItems.length} 条`;
+      document.getElementById('discoverTotal').textContent = String(allItems.length);
+      document.getElementById('discoverListTitle').textContent = activeLabel;
       document.getElementById('discoverGrid').innerHTML = shownItems.length
         ? shownItems.map(compactResultCard).join('')
         : '<div class="empty-box"><i>空</i><h3>没有找到相关资料</h3><p>可使用顶部搜索，或切换分类查看。</p></div>';
@@ -9254,6 +9389,11 @@ window.EXAMPLE_ESSAYS = [
       if (!button) return;
       state.discoverCategory = button.dataset.discoverCat;
       state.visibleCount = 24;
+      const channel = DISCOVER_CHANNELS[state.discoverCategory] || DISCOVER_CHANNELS.all;
+      document.body.dataset.channel = state.discoverQuery ? 'topic' : state.discoverCategory;
+      document.getElementById('discoverKicker').textContent = channel.kicker;
+      document.getElementById('discoverTitle').textContent = channel.title;
+      document.getElementById('discoverDescription').textContent = channel.description;
       const next = new URLSearchParams();
       if (state.discoverQuery) next.set('q', state.discoverQuery);
       if (state.discoverCategory !== 'all') next.set('cat', state.discoverCategory);
@@ -11042,10 +11182,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v30';
+      const cacheKey = 'wm_portal_bundle_v32';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-10');
+        const response = await fetch('portal-bundle-data.js?v=20261223-12');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
