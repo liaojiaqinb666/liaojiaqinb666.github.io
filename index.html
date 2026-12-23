@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' https://news.cctv.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api.rss2json.com https://api.thepaper.cn https://keyvalue.immanuel.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#f2f2ef">
+  <meta name="description" content="语文 × 电商跨学科语料库学生登录入口">
+  <title>语文 × 电商跨学科语料库｜学生登录</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2317191b'/%3E%3Cpath d='M14 42c10-16 19-20 36-22-10 8-16 17-18 30-6-8-10-12-18-8Z' fill='%23fff'/%3E%3Ccircle cx='40' cy='20' r='5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="portal.css?v=20261223-10">
+  <link rel="prefetch" href="portal-boot.js?v=20261223-10" as="script">
+</head>
+<body data-page="login" class="login-body">
+  <main class="login-centered-page">
+    <header class="login-masthead">
+      <a class="masthead-brand" href="index.html">
+        <span class="masthead-mark">文</span>
+        <span><b>文脉商声</b><small>WENMAI · CLOUD LEARNING</small></span>
+      </a>
+      <span class="masthead-edition">2026 · STUDENT EDITION</span>
+    </header>
+
+    <section class="login-stage">
+      <div class="stage-ticker ticker-left" aria-hidden="true">READ · THINK · WRITE</div>
+      <div class="stage-ticker ticker-right" aria-hidden="true">语文为主体 · 写作为目标</div>
+      <div class="login-orbs" aria-hidden="true">
+        <i class="orb orb-a"></i>
+        <i class="orb orb-b"></i>
+        <i class="orb orb-c"></i>
+      </div>
+
+      <div class="login-title-block">
+        <h1>语文 <i>×</i> 电商<br><strong>跨学科语料库</strong></h1>
+        <p>从古典诗学、人物通讯到 AI 时代的新表达，<br>在真实语境里学习阅读、思辨与写作。</p>
+      </div>
+
+      <aside class="floating-note note-left" aria-hidden="true">
+        <small>每日摘抄 · 01</small>
+        <span class="note-quote">“</span>
+        <p>博观而约取，<br>厚积而薄发。</p>
+        <cite>—— 苏轼</cite>
+      </aside>
+
+      <aside class="floating-note note-top-left" aria-hidden="true">
+        <small>阅读路径 · 03</small>
+        <p class="note-title">事实 → 判断</p>
+        <p>先核验材料，<br>再提出观点。</p>
+      </aside>
+
+      <aside class="floating-note note-right" aria-hidden="true">
+        <small>写作关键词 · 02</small>
+        <p class="note-title">人物通讯</p>
+        <p>一个具体选择，<br>胜过十个抽象标签。</p>
+      </aside>
+
+      <aside class="floating-note note-top-right" aria-hidden="true">
+        <small>修辞训练 · 04</small>
+        <p class="note-title">比喻 · 排比 · 通感</p>
+        <p>让抽象主题，<br>拥有具体画面。</p>
+      </aside>
+
+      <form class="login-card login-card-centered" id="loginForm" novalidate>
+        <div class="login-card-head">
+          <div>
+            <span class="mini-label">STUDENT ACCESS</span>
+            <h2>学生账号登录</h2>
+          </div>
+          <span class="secure-chip">云端验证</span>
+        </div>
+
+        <label class="field-label" for="accountInput">学生账号</label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">号</span>
+          <input id="accountInput" name="account" type="text" inputmode="numeric" autocomplete="username"
+            placeholder="请输入学生账号" maxlength="12" required>
+        </div>
+
+        <label class="field-label" for="passwordInput">统一密码</label>
+        <div class="input-shell">
+          <span class="input-icon" aria-hidden="true">密</span>
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password"
+            placeholder="请输入统一密码" required>
+          <button class="password-toggle" id="passwordToggle" type="button" aria-label="显示密码">显示</button>
+        </div>
+
+        <p class="login-error" id="loginError" role="alert" hidden></p>
+        <button class="login-submit" id="loginSubmit" type="submit">
+          <span>登录</span>
+          <b aria-hidden="true">→</b>
+        </button>
+
+      </form>
+
+      <div class="cover-points login-points" aria-label="平台特色">
+        <span><b>860+</b> 差异资料</span>
+        <span><b>26 种</b> 修辞方法</span>
+        <span><b>79 个</b> 独立账号</span>
+        <span><b>实时</b> 公开资讯</span>
+      </div>
+    </section>
+
+    <footer class="login-footer">
+      <span>语文 × 电商跨学科语料库</span>
+      <span>登录即进入你的个人稍后再读夹</span>
+    </footer>
+  </main>
+
+  <script src="cloud-client.js?v=20261223-10"></script>
+  <script src="login.js?v=20261223-10"></script>
+</body>
+</html>
