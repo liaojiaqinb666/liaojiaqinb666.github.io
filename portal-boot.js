@@ -1,9 +1,52 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v30';
+  const CACHE_KEY = 'wm_portal_bundle_v32';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
+  const directoryGroups = [
+    {
+      id: 'reading',
+      order: '01',
+      title: '读写与真题',
+      items: [
+        ['shenzhen-exam.html', '真', '深圳3+证书作文真题', '最近6年真题与完整例文'],
+        ['monthly.html', '月', '每月热点作文素材', '12个月归档与写作训练'],
+        ['writing.html', '写', '写作工坊与例文', '写作方法、范文与例段'],
+        ['rhetoric.html', '辞', '独立修辞库', '定义、例句、解释与例段']
+      ]
+    },
+    {
+      id: 'literature',
+      order: '02',
+      title: '文学与表达',
+      items: [
+        ['quotes.html', '句', '优美句子摘抄', '原句、出处、主题与例段'],
+        ['discover.html?cat=classics', '典', '古典诗学与诗话', '原典观点与古今转译'],
+        ['guide.html', '导', '议论文写作指导', '审题、立意与论证训练']
+      ]
+    },
+    {
+      id: 'people-business',
+      order: '03',
+      title: '人物与商业',
+      items: [
+        ['people.html', '人', '人物通讯', '人物事迹、选择与写作角度'],
+        ['entrepreneurs.html', '企', '600位企业家', '企业家档案与议论文素材'],
+        ['discover.html?cat=ecommerce', '商', '电商与品牌', '消费、平台与品牌案例']
+      ]
+    },
+    {
+      id: 'technology',
+      order: '04',
+      title: '科技与资讯',
+      items: [
+        ['discover.html?cat=tech', '科', '科技公司与 AI', '科学家、企业与技术议题'],
+        ['hotspots.html', '闻', '权威实时资讯', '央视新闻、澎湃、中国新闻网'],
+        ['discover.html?q=%E4%BA%B2%E6%83%85', '情', '亲情友情专题', '亲情、友情与成长材料']
+      ]
+    }
+  ];
 
   function paintShell() {
     const topbar = document.getElementById('topbar');
@@ -42,31 +85,25 @@
           </div>
           <nav class="side-library" aria-label="素材目录">
             <div class="side-library-head"><span>素材目录</span><small>DIRECTORY</small></div>
-            <section class="side-library-group">
-              <h4>读写与真题</h4>
-              <a href="shenzhen-exam.html"><i>真</i><span>深圳3+证书作文真题</span></a>
-              <a href="monthly.html"><i>月</i><span>每月热点作文素材</span></a>
-              <a href="writing.html"><i>写</i><span>写作工坊与例文</span></a>
-              <a href="rhetoric.html"><i>辞</i><span>独立修辞库</span></a>
-            </section>
-            <section class="side-library-group">
-              <h4>文学与表达</h4>
-              <a href="quotes.html"><i>句</i><span>优美句子摘抄</span></a>
-              <a href="discover.html?cat=classics"><i>典</i><span>古典诗学与诗话</span></a>
-              <a href="guide.html"><i>导</i><span>议论文指导</span></a>
-            </section>
-            <section class="side-library-group">
-              <h4>人物与商业</h4>
-              <a href="people.html"><i>人</i><span>人物通讯</span></a>
-              <a href="entrepreneurs.html"><i>企</i><span>600 位企业家</span></a>
-              <a href="discover.html?cat=ecommerce"><i>商</i><span>电商与品牌</span></a>
-            </section>
-            <section class="side-library-group">
-              <h4>科技与资讯</h4>
-              <a href="discover.html?cat=tech"><i>科</i><span>科技公司与 AI</span></a>
-              <a href="hotspots.html"><i>闻</i><span>权威实时资讯</span></a>
-              <a href="discover.html?q=%E4%BA%B2%E6%83%85"><i>情</i><span>亲情友情专题</span></a>
-            </section>
+            ${directoryGroups.map((group) => `
+              <section class="side-library-group" data-directory-group="${group.id}">
+                <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
+                  <span class="directory-order">${group.order}</span>
+                  <span class="directory-trigger-copy"><b>${group.title}</b><small>${group.items.length} 个独立页面</small></span>
+                  <i aria-hidden="true">⌄</i>
+                </button>
+                <div class="side-library-submenu" hidden>
+                  <div class="directory-popover-title"><span>${group.title}</span><small>正在载入目录…</small></div>
+                  ${group.items.map((item) => `
+                    <a href="${item[0]}" class="side-directory-item">
+                      <span class="directory-item-icon">${item[1]}</span>
+                      <span class="directory-item-copy"><b>${item[2]}</b><small>${item[3]}</small></span>
+                      <em>进入 →</em>
+                    </a>
+                  `).join('')}
+                </div>
+              </section>
+            `).join('')}
           </nav>
           <div class="side-favorite-link">
             <a href="favorites.html"><i>藏</i><span>我的稍后再读</span><b>0</b></a>
@@ -89,7 +126,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-10', {
+      const response = await fetch('portal-bundle.js?v=20261223-12', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
