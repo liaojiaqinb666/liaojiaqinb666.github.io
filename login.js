@@ -30,13 +30,9 @@
   async function preloadBundle() {
     try {
       if (sessionStorage.getItem(cacheKey)) return;
-      const response = await fetch('portal-bundle-data.js?v=20261223-10');
+      const response = await fetch('portal-bundle.js?v=20261223-10');
       if (!response.ok) return;
-      const source = 'DecompressionStream' in window
-        ? await new Response(
-            response.body.pipeThrough(new DecompressionStream('gzip'))
-          ).text()
-        : await response.text();
+      const source = await response.text();
       sessionStorage.setItem(cacheKey, source);
     } catch {
       // 预取失败时，登录后的页面仍会正常重新加载资料包。
