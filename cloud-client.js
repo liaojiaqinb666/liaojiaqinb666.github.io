@@ -15,7 +15,8 @@
 
   const ACCOUNTS = [
     ...sequence(202524101, 39),
-    ...sequence(202525101, 40)
+    ...sequence(202525101, 40),
+    '123456'
   ];
   const ACCOUNT_SET = new Set(ACCOUNTS);
 
