@@ -79,15 +79,6 @@
     }
   }
 
-  async function decompress(response) {
-    if (!('DecompressionStream' in window)) {
-      return response.text();
-    }
-    return new Response(
-      response.body.pipeThrough(new DecompressionStream('gzip'))
-    ).text();
-  }
-
   async function load() {
     paintShell();
     let source = '';
@@ -98,11 +89,11 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle-data.js?v=20261223-10', {
+      const response = await fetch('portal-bundle.js?v=20261223-10', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
-      source = await decompress(response);
+      source = await response.text();
       try {
         // 资料包约 240KB，缓存压缩文本可让同一标签页内后续跳转几乎即时完成。
         sessionStorage.setItem(CACHE_KEY, source);
