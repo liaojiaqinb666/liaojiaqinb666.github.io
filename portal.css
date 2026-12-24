@@ -4267,23 +4267,22 @@ body {
   }
 
   .side-library-submenu {
-    position: fixed;
-    z-index: 680;
-    left: calc(var(--rail-width) + 12px);
-    right: 12px;
-    bottom: 12px;
+    position: static;
+    z-index: auto;
     display: grid;
-    width: auto;
-    max-height: min(58vh, 510px);
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    padding: 15px 16px 16px;
-    overflow-y: auto;
-    border-top: 4px solid var(--directory-accent, #5a666c);
-    border-radius: 18px;
+    width: 100%;
+    max-height: none;
+    grid-template-columns: 1fr;
+    padding: 8px;
+    overflow: visible;
+    border-top: 0;
+    border-left: 3px solid var(--directory-accent, #5a666c);
+    border-radius: 12px;
     background:
-      linear-gradient(145deg, color-mix(in srgb, var(--directory-soft, #eef1f3) 82%, #fff), #fff 68%);
-    box-shadow: 0 24px 64px rgba(20, 29, 34, .22), 0 5px 0 color-mix(in srgb, var(--directory-accent, #5a666c) 16%, transparent);
-    gap: 10px;
+      linear-gradient(145deg, color-mix(in srgb, var(--directory-soft, #eef1f3) 86%, #fff), #fff 82%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+    margin: 6px 0 7px 7px;
+    gap: 6px;
     animation: directoryPopIn 160ms linear both;
   }
 
@@ -4295,8 +4294,7 @@ body {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    grid-column: 1 / -1;
-    padding: 2px 3px 8px;
+    padding: 2px 3px 5px;
     color: var(--directory-accent, #343d42);
   }
 
@@ -4304,41 +4302,41 @@ body {
     display: flex;
     align-items: center;
     font-family: var(--serif);
-    font-size: 22px;
+    font-size: 14px;
     font-weight: 800;
     gap: 9px;
   }
 
   .directory-popover-title span i {
     display: grid;
-    min-width: 36px;
-    height: 27px;
-    padding: 0 7px;
-    border-radius: 8px;
+    min-width: 27px;
+    height: 21px;
+    padding: 0 5px;
+    border-radius: 6px;
     color: #fff;
     background: var(--directory-accent, #343d42);
     font-family: var(--sans);
-    font-size: 11px;
+    font-size: 9px;
     font-style: normal;
     place-items: center;
   }
 
   .directory-popover-title small {
     color: color-mix(in srgb, var(--directory-accent, #69777e) 54%, #8f999e);
-    font-size: 11px;
+    font-size: 8px;
   }
 
   .side-directory-item {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
     align-items: center;
-    min-height: 76px;
-    padding: 10px 12px;
-    border-radius: 13px;
+    min-height: 58px;
+    padding: 7px 8px;
+    border-radius: 10px;
     color: #3d454a;
     background: rgba(255, 255, 255, .82);
     box-shadow: inset 3px 0 0 color-mix(in srgb, var(--directory-accent, #637179) 60%, transparent);
-    gap: 11px;
+    gap: 8px;
   }
 
   .side-directory-item:hover {
@@ -4354,15 +4352,15 @@ body {
 
   .directory-item-icon {
     display: flex;
-    width: 46px;
-    height: 48px;
+    width: 36px;
+    height: 38px;
     align-items: center;
     flex-direction: column;
     justify-content: center;
-    border-radius: 11px;
+    border-radius: 9px;
     color: var(--directory-accent, #4f5b62);
     background: var(--directory-soft, #edf1f3);
-    font-size: 17px;
+    font-size: 14px;
     font-weight: 900;
     line-height: 1.1;
     gap: 2px;
@@ -4386,14 +4384,14 @@ body {
   }
 
   .directory-item-copy b {
-    font-size: 14px;
+    font-size: 12px;
     line-height: 1.35;
   }
 
   .directory-item-copy small {
     margin-top: 2px;
     color: #828c92;
-    font-size: 10px;
+    font-size: 8.5px;
   }
 
   .side-directory-item.active .directory-item-copy small {
@@ -4402,7 +4400,7 @@ body {
 
   .side-directory-item em {
     color: #7e898f;
-    font-size: 10px;
+    font-size: 8.5px;
     font-style: normal;
     font-weight: 800;
     white-space: nowrap;
@@ -4416,7 +4414,7 @@ body {
 @keyframes directoryPopIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 26px, 0);
+    transform: translate3d(0, -7px, 0);
   }
   to {
     opacity: 1;
