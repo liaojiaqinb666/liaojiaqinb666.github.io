@@ -7,7 +7,7 @@
   const errorNode = document.getElementById('loginError');
   const submit = document.getElementById('loginSubmit');
   const toggle = document.getElementById('passwordToggle');
-  const cacheKey = 'wm_portal_bundle_v43';
+  const cacheKey = 'wm_portal_bundle_v44';
 
   async function jsonRequest(url, options = {}) {
     if (window.WM_CLOUD && typeof window.WM_CLOUD.api === 'function') {
@@ -30,7 +30,7 @@
   async function preloadBundle() {
     try {
       if (sessionStorage.getItem(cacheKey)) return;
-      const response = await fetch('portal-bundle.js?v=20261223-23');
+      const response = await fetch('portal-bundle.js?v=20261223-24');
       if (!response.ok) return;
       const source = await response.text();
       sessionStorage.setItem(cacheKey, source);
@@ -39,10 +39,13 @@
     }
   }
 
-  setTimeout(preloadBundle, 60);
+  const bundlePromise = preloadBundle();
 
-  jsonRequest('/api/session').then(({ response, data }) => {
-    if (response.ok && data?.ok) location.replace('home.html');
+  jsonRequest('/api/session').then(async ({ response, data }) => {
+    if (response.ok && data?.ok) {
+      await bundlePromise;
+      location.replace('home.html');
+    }
   });
 
   toggle.addEventListener('click', () => {
@@ -82,8 +85,9 @@
         return;
       }
       sessionStorage.setItem('wm_portal_account', data.account || account);
-      submit.querySelector('span').textContent = '登录成功，正在进入…';
-      location.replace('home.html');
+        submit.querySelector('span').textContent = '登录成功，正在进入…';
+        await bundlePromise;
+        location.replace('home.html');
     } catch {
       errorNode.textContent = '网络连接失败，请稍后重试';
       errorNode.hidden = false;
