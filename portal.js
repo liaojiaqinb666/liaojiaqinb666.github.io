@@ -32,6 +32,7 @@
     liveNews: [],
     liveNewsAt: null,
     liveNewsError: '',
+    liveNewsCategory: 'all',
     showSupportCards: false,
     directoryOpen: '',
     toastTimer: null
@@ -99,7 +100,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1691,7 +1692,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1699,7 +1700,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -1735,7 +1736,7 @@
     if (PAGE === 'shenzhenExam') renderShenzhenExam();
   }
 
-  function featureCard(item, badgeLabel = '') {
+  function featureCard(item, badgeLabel = '', index = 0) {
     const split = splitCardTitle(item);
     const tagLabels = [];
     if (badgeLabel) tagLabels.push(badgeLabel);
@@ -1745,14 +1746,15 @@
       if (!tagLabels.includes(label)) tagLabels.push(label);
     });
     return `
-      <article class="feature-card tone-${cardTone(item)}" data-open="${escapeHTML(item.id)}">
-        ${coverArt(item)}
-        <div class="feature-card-body">
+      <article class="home-story-row tone-${cardTone(item)}" data-open="${escapeHTML(item.id)}">
+        <span class="home-story-number">${String(index + 1).padStart(2, '0')}</span>
+        ${coverArt(item, 'home-story-art')}
+        <div class="home-story-copy">
           <div class="feature-tags">${tagLabels.slice(0, 2).map((label) => `<span class="feature-tag">${escapeHTML(label)}</span>`).join('')}</div>
           <span class="card-kicker">${escapeHTML(split.prefix)}</span>
           <h3>${escapeHTML(split.title)}</h3>
           <p>${escapeHTML(item.summary)}</p>
-          <div class="feature-card-foot card-action-row">
+          <div class="home-story-foot card-action-row">
             <span>${item.readTime || 4} 分钟阅读</span>
             ${readLaterButton(item.id)}
           </div>
@@ -2200,7 +2202,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -2262,29 +2264,9 @@
         fallback: (item) => hasCategory(item, 'tech')
       },
       {
-        label: '商业',
-        match: (item) => hasCategory(item, 'ecommerce') && !hasCategory(item, 'people') && !hasCategory(item, 'ai'),
-        fallback: (item) => hasCategory(item, 'ecommerce')
-      },
-      {
         label: '时政',
         match: (item) => hasCategory(item, 'current') && !hasCategory(item, 'people') && !hasCategory(item, 'tech'),
         fallback: (item) => hasCategory(item, 'current')
-      },
-      {
-        label: '范文',
-        match: (item) => item.type === 'model-essay',
-        fallback: (item) => hasCategory(item, 'writing')
-      },
-      {
-        label: '古典',
-        match: (item) => hasCategory(item, 'classics'),
-        fallback: (item) => hasCategory(item, 'classics')
-      },
-      {
-        label: '修辞',
-        match: (item) => item.type === 'rhetoric-tool',
-        fallback: (item) => item.type === 'rhetoric-tool'
       }
     ];
     const homeFeaturedCards = homeFeaturedSlots
@@ -2337,8 +2319,12 @@
           </div>
         </div>
 
+        <div class="home-editorial-list-head">
+          <span>今日阅读清单</span>
+          <small>${homeFeaturedCards.length} 篇不同主题 · 点击即可进入详情</small>
+        </div>
         <div class="home-editorial-grid feature-grid">
-          ${homeFeaturedCards.map(({ item, label }) => featureCard(item, label)).join('')}
+          ${homeFeaturedCards.map(({ item, label }, index) => featureCard(item, label, index)).join('')}
         </div>
       </section>
 
@@ -3748,6 +3734,39 @@
     { callback: 'world', topic: '国际观察', url: 'https://news.cctv.com/2019/07/gaiban/cmsdatainterface/page/world_1.jsonp' }
   ];
 
+  const LIVE_NEWS_CATEGORIES = [
+    { id: 'livelihood', label: '社会民生' },
+    { id: 'politics', label: '时政要闻' },
+    { id: 'economy', label: '经济发展' },
+    { id: 'tech', label: '科技教育' },
+    { id: 'culture', label: '文化体育' },
+    { id: 'eco', label: '生态法治' },
+    { id: 'world', label: '国际观察' }
+  ];
+
+  function classifyLiveNews(item) {
+    const topic = String(item.topic || '');
+    if (topic.includes('社会民生')) return 'livelihood';
+    if (topic.includes('财经') || topic.includes('产业经济')) return 'economy';
+    if (topic.includes('科技')) return 'tech';
+    if (topic.includes('国际')) return 'world';
+    if (topic.includes('时政')) return 'politics';
+
+    const text = `${item.title || ''} ${item.summary || ''}`;
+    if (/国际|全球|世界|联合国|海外|外国|欧盟|美国|英国|法国|德国|日本|韩国|俄罗斯|乌克兰|中东|欧洲|非洲|亚洲|双边|外交/.test(text)) return 'world';
+    if (/体育|赛事|奥运|全运|亚运|足球|篮球|乒乓|羽毛球|网球|游泳|田径|运动员|冠军|文化|博物馆|非遗|戏剧|戏曲|电影|图书|文学|艺术|文旅|展览|演出/.test(text)) return 'culture';
+    if (/科技|人工智能|AI|大模型|机器人|芯片|半导体|航天|火箭|卫星|空间站|深空|互联网|数据|算力|教育|学校|大学|课堂|教师|考试|科研|创新/.test(text)) return 'tech';
+    if (/法院|检察|公安|执法|法治|法律|司法|条例|立法|生态|环境|环保|污染|碳达峰|碳中和|森林|林场|湿地|野生动物|护林/.test(text)) return 'eco';
+    if (/社会|民生|医疗|医院|养老|托育|住房|保障|救助|慈善|社区|街道|居民|天气|灾害|应急|救援|安全|消防|食品|药品|物价|供水|供电|燃气|出行|旅客|人口/.test(text)) return 'livelihood';
+    if (/经济|财经|金融|银行|证券|股市|消费|市场|产业|制造|工业|企业|公司|投资|外贸|进出口|就业|创业|商业|平台|电商|物流|交通|能源|农业|粮食|乡村|旅游/.test(text)) return 'economy';
+    if (/时政|要闻|主席|总理|总统|会见|会谈|政策|会议|国务院|人大|政协|政府|部门|发布|通知/.test(text)) return 'politics';
+    return 'politics';
+  }
+
+  function liveNewsCategoryLabel(categoryId) {
+    return LIVE_NEWS_CATEGORIES.find((category) => category.id === categoryId)?.label || '综合资讯';
+  }
+
   function formatNewsDate(value) {
     if (!value) return '时间待核';
     const parsed = new Date(String(value).replace(' ', 'T'));
@@ -3885,6 +3904,20 @@
     }));
   }
 
+  function liveNewsCard(item) {
+    return `
+      <a class="live-news-card" href="${escapeHTML(safeExternalUrl(item.link))}" target="_blank" rel="noopener noreferrer">
+        <div class="live-news-meta">
+          <span class="live-news-topic">${escapeHTML(liveNewsCategoryLabel(item.category))}</span>
+          <span>${escapeHTML(item.source)} · ${escapeHTML(formatNewsDate(item.pubDate))}</span>
+        </div>
+        <h3>${escapeHTML(item.title)}</h3>
+        <p>${escapeHTML(shortenText(item.summary || '点击打开原始媒体查看完整内容。', 110))}</p>
+        <b>打开原始资讯 ↗</b>
+      </a>
+    `;
+  }
+
   function renderLiveNews() {
     const list = document.getElementById('liveNewsList');
     const status = document.getElementById('liveNewsStatus');
@@ -3894,26 +3927,62 @@
       list.innerHTML = `<div class="guide-callout"><b>暂时无法取得公开资讯</b><p>${escapeHTML(state.liveNewsError)}。下方静态时政专题与写作卡仍可正常使用。</p></div>`;
       return;
     }
+
+    const categorized = state.liveNews.map((item) => ({
+      ...item,
+      category: item.category || classifyLiveNews(item)
+    }));
+    const counts = new Map([['all', categorized.length]]);
+    LIVE_NEWS_CATEGORIES.forEach((category) => {
+      counts.set(category.id, categorized.filter((item) => item.category === category.id).length);
+    });
+    if (state.liveNews.length && state.liveNewsCategory !== 'all' && !counts.get(state.liveNewsCategory)) {
+      state.liveNewsCategory = 'all';
+    }
+    document.querySelectorAll('[data-news-category]').forEach((button) => {
+      const key = button.dataset.newsCategory;
+      const count = counts.get(key) || 0;
+      button.classList.toggle('active', key === state.liveNewsCategory);
+      button.setAttribute('aria-pressed', String(key === state.liveNewsCategory));
+      const counter = button.querySelector('small');
+      if (counter) counter.textContent = String(count);
+      button.disabled = state.liveNews.length > 0 && key !== 'all' && count === 0;
+    });
+
     status.textContent = state.liveNewsAt
-      ? `最近联网检索：${new Date(state.liveNewsAt).toLocaleString('zh-CN')} · 共 ${state.liveNews.length} 条国内公开资讯`
+      ? `最近联网检索：${new Date(state.liveNewsAt).toLocaleString('zh-CN')} · 共 ${state.liveNews.length} 条，已按主题分类`
       : '正在联网读取央视新闻、澎湃新闻与中国新闻网公开资讯…';
-    list.innerHTML = state.liveNews.length
-      ? state.liveNews.map((item) => `
-          <a class="live-news-card" href="${escapeHTML(safeExternalUrl(item.link))}" target="_blank" rel="noopener noreferrer">
-            <div class="live-news-meta">
-              <span class="live-news-topic">${escapeHTML(item.topic)}</span>
-              <span>${escapeHTML(item.source)} · ${escapeHTML(formatNewsDate(item.pubDate))}</span>
-            </div>
-            <h3>${escapeHTML(item.title)}</h3>
-            <p>${escapeHTML(shortenText(item.summary || '点击打开原始媒体查看完整内容。', 110))}</p>
-            <b>打开原始资讯 ↗</b>
-          </a>
-        `).join('')
-      : '<div class="guide-callout"><b>正在检索</b><p>系统正在连接央视新闻、澎湃新闻与中国新闻网公开接口，请稍候。</p></div>';
+
+    if (!categorized.length) {
+      list.innerHTML = '<div class="guide-callout"><b>正在检索</b><p>系统正在连接央视新闻、澎湃新闻与中国新闻网公开接口，请稍候。</p></div>';
+      return;
+    }
+
+    const visibleCategories = state.liveNewsCategory === 'all'
+      ? LIVE_NEWS_CATEGORIES
+      : LIVE_NEWS_CATEGORIES.filter((category) => category.id === state.liveNewsCategory);
+    list.innerHTML = visibleCategories
+      .map((category) => {
+        const items = categorized.filter((item) => item.category === category.id);
+        if (!items.length) return '';
+        return `
+          <section class="live-news-group" data-news-group="${category.id}">
+            <header class="live-news-group-head">
+              <div>
+                <span>NEWS CATEGORY</span>
+                <h3>${escapeHTML(category.label)}</h3>
+              </div>
+              <small>${items.length} 条资讯</small>
+            </header>
+            <div class="live-news-group-grid">${items.map(liveNewsCard).join('')}</div>
+          </section>
+        `;
+      })
+      .join('');
   }
 
   async function loadLiveNews(force = false) {
-    const cacheKey = 'wm_live_news_v2';
+    const cacheKey = 'wm_live_news_v3';
     if (!force) {
       try {
         const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
@@ -3945,7 +4014,10 @@
       const key = normalizeSearch(item.title);
       if (!item.title || !item.link || safeExternalUrl(item.link) === '#' || seen.has(key)) continue;
       seen.add(key);
-      unique.push(item);
+      unique.push({
+        ...item,
+        category: classifyLiveNews(item)
+      });
     }
     unique.sort((a, b) => {
       const left = new Date(String(a.pubDate || '').replace(' ', 'T')).getTime() || 0;
@@ -4218,13 +4290,29 @@
         </div>
         <button class="soft-btn" id="refreshLiveNews" type="button">刷新 ↻</button>
       </div>
-      <section class="live-news-grid" id="liveNewsList"></section>
+      <nav class="live-news-category-bar" id="liveNewsCategories" aria-label="资讯内容分类">
+        <button class="active" type="button" data-news-category="all" aria-pressed="true">
+          <span>全部</span><small>0</small>
+        </button>
+        ${LIVE_NEWS_CATEGORIES.map((category) => `
+          <button type="button" data-news-category="${category.id}" aria-pressed="false">
+            <span>${escapeHTML(category.label)}</span><small>0</small>
+          </button>
+        `).join('')}
+      </nav>
+      <section class="live-news-list" id="liveNewsList"></section>
       <div class="section-head">
         <div><h2>时政写作素材</h2></div>
         <a href="discover.html?cat=current">查看全部 →</a>
       </div>
       <section class="material-grid hotspot-grid">${hotspots.map(materialCard).join('')}</section>
     `;
+    document.getElementById('liveNewsCategories').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-news-category]');
+      if (!button || button.disabled) return;
+      state.liveNewsCategory = button.dataset.newsCategory || 'all';
+      renderLiveNews();
+    });
     document.getElementById('refreshLiveNews').addEventListener('click', () => loadLiveNews(true));
     renderLiveNews();
     loadLiveNews(false);
@@ -4485,10 +4573,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v38';
+      const cacheKey = 'wm_portal_bundle_v39';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-18');
+        const response = await fetch('portal-bundle-data.js?v=20261223-19');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
