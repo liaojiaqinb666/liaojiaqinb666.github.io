@@ -33,6 +33,12 @@
     liveNewsAt: null,
     liveNewsError: '',
     liveNewsCategory: 'all',
+    essayBankCategory: 'all',
+    essayBankSubtheme: 'all',
+    essayBankAngle: 'all',
+    essayBankStyle: 'all',
+    essayBankQuery: '',
+    essayBankVisible: 48,
     showSupportCards: false,
     directoryOpen: '',
     toastTimer: null
@@ -53,7 +59,9 @@
     guide: { title: '高中议论文写作指导' },
     hotspots: { title: '时政与科技热点' },
     monthly: { title: '每月热点作文素材' },
-    shenzhenExam: { title: '深圳3+证书作文真题' }
+    shenzhenExam: { title: '深圳3+证书作文真题' },
+    essayBank: { title: '6000篇作文题材库' },
+    essayBankDetail: { title: '作文题材详情' }
   };
 
   let routeProgress = null;
@@ -73,7 +81,13 @@
     const filename = url.pathname.split('/').pop() || '';
     if (!filename.endsWith('.html')) return '';
     const rawPage = filename.slice(0, -5);
-    const page = rawPage === 'shenzhen-exam' ? 'shenzhenExam' : rawPage;
+    const page = rawPage === 'shenzhen-exam'
+      ? 'shenzhenExam'
+      : rawPage === 'essay-bank'
+        ? 'essayBank'
+        : rawPage === 'essay-bank-detail'
+          ? 'essayBankDetail'
+          : rawPage;
     return PAGE_META[page] ? page : '';
   }
 
@@ -100,7 +114,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -231,7 +245,7 @@
     proxy.innerHTML = `
       <span class="morph-search-icon">⌕</span>
       <span class="morph-search-copy">搜索人物、公司、同义词、真题与例文…</span>
-      <span class="morph-search-key">${SEARCH_QUERY_UNIVERSE.length}+</span>
+      <span class="morph-search-key">${(SEARCH_QUERY_UNIVERSE.length + (window.ESSAY_BANK?.total || 0)).toLocaleString('zh-CN')}+</span>
     `;
     Object.assign(proxy.style, {
       left: `${targetLeft}px`,
@@ -1356,7 +1370,7 @@
       </a>
       <button class="top-search-trigger" type="button" data-global-search aria-label="打开全库搜索">
         <i>⌕</i>
-        <span><b>搜索 ${SEARCH_QUERY_UNIVERSE.length}+ 检索场景</b><small>科学家 · 企业家 · 修辞 · 范文 · 时政</small></span>
+        <span><b>搜索 ${(SEARCH_QUERY_UNIVERSE.length + (window.ESSAY_BANK?.total || 0)).toLocaleString('zh-CN')}+ 检索场景</b><small>科学家 · 企业家 · 修辞 · 6000作文题 · 时政</small></span>
         <kbd>/</kbd>
       </button>
       <div class="topbar-actions">
@@ -1377,6 +1391,7 @@
       accent: '#8d443d',
       soft: '#f6eae7',
       items: [
+        { href: 'essay-bank.html', icon: '题', label: '6000篇作文题材库', caption: '12大主题、素材、提纲与范文' },
         { href: 'shenzhen-exam.html', icon: '真', label: '深圳3+证书作文真题', caption: '最近6年真题与完整例文' },
         { href: 'monthly.html', icon: '月', label: '每月热点作文素材', caption: '12个月归档与写作训练' },
         { href: 'writing.html', icon: '写', label: '写作工坊与例文', caption: '写作方法、范文与例段' },
@@ -1555,7 +1570,10 @@
     const entrepreneur = itemId.startsWith('entrepreneur-')
       ? state.entrepreneurMap.get(itemId.slice('entrepreneur-'.length))
       : null;
-    if (!item && !entrepreneur) return;
+    const essayBankItem = itemId.startsWith('essay-bank:')
+      ? window.ESSAY_BANK?.get(itemId.slice('essay-bank:'.length))
+      : null;
+    if (!item && !entrepreneur && !essayBankItem) return;
     const saved = state.favoriteIds.has(itemId);
     const method = saved ? 'DELETE' : 'POST';
     const result = await api('/api/favorites', {
@@ -1692,7 +1710,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1700,7 +1718,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -1734,6 +1752,8 @@
     if (PAGE === 'hotspots') renderHotspots();
     if (PAGE === 'monthly') renderMonthly();
     if (PAGE === 'shenzhenExam') renderShenzhenExam();
+    if (PAGE === 'essayBank') renderEssayBank();
+    if (PAGE === 'essayBankDetail') renderEssayBankDetail();
   }
 
   function featureCard(item, badgeLabel = '', index = 0) {
@@ -1868,7 +1888,8 @@
     '比喻', '排比', '象征', '设问', '议论文', '记叙文', '作文开头', '作文结尾', '范文', '例段',
     '优美句子', '高考作文', '每月热点', '12月热点作文素材', '月度时政', '2026热点',
     '余承东', '抖音', '克劳德', '鸿蒙智行', '小红书', 'Kimi', '智谱AI', '豆包',
-    '可灵AI', '昇腾', '3+证书', '三加证书', '深圳高职高考', '高职高考作文真题'
+    '可灵AI', '昇腾', '3+证书', '三加证书', '深圳高职高考', '高职高考作文真题',
+    '45°人生', '前额叶友好', '作文题材库', 'AI写作', '科技创新', '家国情怀', '文化传承', '生态保护', '法治精神'
   ];
 
   const SEARCH_QUERY_UNIVERSE = Array.from(
@@ -1955,7 +1976,13 @@
 
   function searchUniverseSuggestions(query, limit = 10) {
     const q = normalizedQuery(query);
-    if (!q) return SEARCH_SEED_TERMS.slice(0, limit);
+    const bank = window.ESSAY_BANK;
+    const bankSuggestions = bank
+      ? (q
+          ? bank.search(query, 4).map((item) => item.subtheme)
+          : ['45°人生', '前额叶友好', '亲情', '友情', '科技创新'])
+      : [];
+    if (!q) return [...new Set([...bankSuggestions, ...SEARCH_SEED_TERMS])].slice(0, limit);
     const directSeeds = SEARCH_SEED_TERMS.filter((term) =>
       normalizedQuery(term).includes(q)
     ).slice(0, Math.min(4, limit));
@@ -1963,7 +1990,7 @@
       const normalized = normalizedQuery(term);
       return normalized.includes(q) && normalized !== q;
     }).slice(0, limit);
-    return [...new Set([...directSeeds, ...matchedUniverse])].slice(0, limit);
+    return [...new Set([...bankSuggestions, ...directSeeds, ...matchedUniverse])].slice(0, limit);
   }
 
   function normalizeSearch(value) {
@@ -2136,6 +2163,9 @@
       }
 
       const results = dedupeBySearchTitle(rankedSearchItems(query));
+      const essayBankResults = window.ESSAY_BANK
+        ? window.ESSAY_BANK.search(query, 24)
+        : [];
       const catalogNames = new Set(results.map((item) => normalizeSearch(item.title.split('｜').pop())));
       const entrepreneurResults = state.entrepreneurs.length
         ? state.entrepreneurs
@@ -2145,7 +2175,7 @@
           .slice(0, 80)
           .map(({ entry }) => entry)
         : [];
-      const total = results.length + entrepreneurResults.length;
+      const total = results.length + essayBankResults.length + entrepreneurResults.length;
       previewSection.innerHTML = total
         ? `
           <div class="search-results-heading">
@@ -2154,7 +2184,8 @@
           </div>
           <section class="explore-list search-preview-grid">
             ${results.map(compactResultCard).join('')}
-            ${entrepreneurResults.map((entry, index) => compactEntrepreneurResult(entry, results.length + index)).join('')}
+            ${essayBankResults.map((item, index) => compactEssayBankResult(item, results.length + index)).join('')}
+            ${entrepreneurResults.map((entry, index) => compactEntrepreneurResult(entry, results.length + essayBankResults.length + index)).join('')}
           </section>
         `
         : `
@@ -2202,7 +2233,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-19', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -2501,6 +2532,7 @@
       'rhetoric-tool': '修辞工具',
       'model-essay': '完整例文',
       'exam-essay': '作文真题',
+      'essay-bank': '作文题材库',
       newsletter: '通讯简报',
       hotspot: '时政专题',
       topic: '专题资料',
@@ -2545,6 +2577,30 @@
         <div class="explore-result-side">
           <span class="explore-result-index">${String(index + 1).padStart(2, '0')}</span>
           ${readLaterButton(item.id)}
+          <span class="explore-open">打开 →</span>
+        </div>
+      </article>
+    `;
+  }
+
+  function compactEssayBankResult(item, index = 0) {
+    const category = essayBankCategory(item.categoryId);
+    const favoriteId = essayBankFavoriteId(item.id);
+    return `
+      <article class="explore-result-card tone-sand card-type-essay-bank" data-href="essay-bank-detail.html?id=${encodeURIComponent(item.id)}">
+        <div class="explore-result-art" style="--cover-accent:${category?.accent || '#4f5e68'};--cover-soft:${category?.soft || '#eef1f3'}">
+          <img src="${category?.id === 'family' || category?.id === 'friendship' ? 'assets/people.svg' : category?.id === 'innovation' || category?.id === 'ai' ? 'assets/ai.svg' : 'assets/writing.svg'}" alt="" loading="lazy" decoding="async">
+          <span>${escapeHTML(category?.glyph || '题')}</span>
+        </div>
+        <div class="explore-result-copy">
+          <div class="explore-result-meta"><span>作文题材库</span><small>${escapeHTML(`${item.categoryLabel} · ${item.angleLabel} · ${item.styleLabel}`)}</small></div>
+          <h3>${escapeHTML(item.shortTitle)}</h3>
+          <p>${escapeHTML(item.brief)}</p>
+          <div class="explore-result-example"><b>配套内容</b><span>原创材料、审题提纲、800 字以上范文与迁移提醒</span></div>
+        </div>
+        <div class="explore-result-side">
+          <span class="explore-result-index">${String(index + 1).padStart(2, '0')}</span>
+          ${readLaterButton(favoriteId)}
           <span class="explore-open">打开 →</span>
         </div>
       </article>
@@ -3086,6 +3142,9 @@
   function favoriteExample(item) {
     if (item.type === 'quote') return quoteExampleText(item);
     if (item.type === 'rhetoric-tool') return item.model || item.summary;
+    if (item.type === 'essay-bank') {
+      return window.ESSAY_BANK?.build(item.essayBankId)?.paragraphs?.[0] || item.summary;
+    }
     return buildDetailEnrichment(item).examples[1]?.text || item.summary;
   }
 
@@ -3116,6 +3175,29 @@
                 summary: `${entrepreneur.field || '企业家'} · ${entrepreneur.country || '公开资料'} · 高中议论文人物素材`,
                 categories: ['people'],
                 cover: { glyph: '企', accent: '#17191b', soft: '#eef0f1' }
+              }
+            };
+          }
+        }
+        if (entry.id.startsWith('essay-bank:')) {
+          const bankItem = window.ESSAY_BANK?.get(entry.id.slice('essay-bank:'.length));
+          if (bankItem) {
+            const category = essayBankCategory(bankItem.categoryId);
+            return {
+              ...entry,
+              href: `essay-bank-detail.html?id=${encodeURIComponent(bankItem.id)}`,
+              item: {
+                id: entry.id,
+                essayBankId: bankItem.id,
+                type: 'essay-bank',
+                title: bankItem.shortTitle,
+                summary: bankItem.brief,
+                categories: ['writing'],
+                cover: {
+                  glyph: category?.glyph || '题',
+                  accent: category?.accent || '#4f5e68',
+                  soft: category?.soft || '#eef1f3'
+                }
               }
             };
           }
@@ -4270,6 +4352,368 @@
     updateFavoriteButtons();
   }
 
+  function essayBankFavoriteId(itemId) {
+    return `essay-bank:${itemId}`;
+  }
+
+  function essayBankCategory(categoryId) {
+    return window.ESSAY_BANK?.categories.find((category) => category.id === categoryId) || null;
+  }
+
+  function essayBankCard(item, index) {
+    const category = essayBankCategory(item.categoryId);
+    return `
+      <article class="essay-bank-card" style="--bank-accent:${category?.accent || '#4f5e68'};--bank-soft:${category?.soft || '#eef1f3'}" data-href="essay-bank-detail.html?id=${encodeURIComponent(item.id)}">
+        <span class="essay-bank-card-index">${String(index + 1).padStart(4, '0')}</span>
+        <div class="essay-bank-card-main">
+          <div class="essay-bank-card-meta">
+            <span>${escapeHTML(item.categoryLabel)}</span>
+            <small>${escapeHTML(item.angleLabel)} · ${escapeHTML(item.styleLabel)}</small>
+          </div>
+          <h3>${escapeHTML(item.shortTitle)}</h3>
+          <p>${escapeHTML(item.brief)}</p>
+          <div class="essay-bank-card-tags">
+            <i>800+ 字原创范文</i>
+            <i>配套素材与提纲</i>
+          </div>
+        </div>
+        <div class="essay-bank-card-side">
+          ${readLaterButton(essayBankFavoriteId(item.id))}
+          <b>查看详情 →</b>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderEssayBank() {
+    const app = document.getElementById('app');
+    const bank = window.ESSAY_BANK;
+    if (!bank) {
+      app.innerHTML = '<div class="empty-box"><i>!</i><h3>作文题材库未加载</h3><p>请刷新页面重试。</p></div>';
+      return;
+    }
+    const params = new URLSearchParams(location.search);
+    state.essayBankCategory = params.get('category') || 'all';
+    state.essayBankSubtheme = params.get('subtheme') || 'all';
+    state.essayBankAngle = params.get('angle') || 'all';
+    state.essayBankStyle = params.get('style') || 'all';
+    state.essayBankQuery = params.get('q') || '';
+    state.essayBankVisible = 48;
+    document.title = '6000篇作文题材库｜亲情、友情、科技创新分类素材与范文';
+
+    app.innerHTML = `
+      <section class="essay-bank-hero">
+        <div>
+          <span class="hero-kicker">HIGH SCHOOL WRITING BANK · 原创变式题库</span>
+          <h1>高中作文题材库</h1>
+          <p>按主题层级整理 6000 个题目，每题配套写作材料、审题判断、结构提纲与 800 字以上原创范文。</p>
+        </div>
+        <div class="essay-bank-stats" aria-label="题库统计">
+          <div><b>${bank.total.toLocaleString('zh-CN')}</b><span>个不同题目</span></div>
+          <div><b>${bank.categories.length}</b><span>个大类</span></div>
+          <div><b>800+</b><span>字原创范文</span></div>
+        </div>
+      </section>
+
+      <section class="essay-bank-categories" aria-labelledby="essayBankCategoryTitle">
+        <div class="essay-bank-section-head">
+          <div><span>01 · CATEGORY</span><h2 id="essayBankCategoryTitle">按大主题进入</h2></div>
+          <small>12 个大类层级固定，避免题目堆叠混乱</small>
+        </div>
+        <nav class="essay-bank-category-grid" id="essayBankCategoryGrid" aria-label="作文主题分类">
+          <button type="button" data-bank-category="all" class="${state.essayBankCategory === 'all' ? 'active' : ''}">
+            <b>全部</b><strong>${bank.total}</strong><small>全部原创变式题</small>
+          </button>
+          ${bank.categories.map((category) => `
+            <button type="button" data-bank-category="${category.id}" class="${state.essayBankCategory === category.id ? 'active' : ''}" style="--bank-accent:${category.accent};--bank-soft:${category.soft}">
+              <i>${escapeHTML(category.glyph)}</i><b>${escapeHTML(category.label)}</b><strong>${category.count}</strong><small>${category.subthemeCount} 个小题型</small>
+            </button>
+          `).join('')}
+        </nav>
+      </section>
+
+      <section class="essay-bank-controls" aria-label="题库筛选">
+        <div class="essay-bank-section-head">
+          <div><span>02 · FILTER</span><h2>筛选题目</h2></div>
+          <small>分类、小题型、写作角度与范文文体可以组合使用</small>
+        </div>
+        <form class="essay-bank-filter-form" id="essayBankFilterForm">
+          <label class="essay-bank-search">
+            <i>⌕</i>
+            <input id="essayBankQuery" type="search" value="${escapeHTML(state.essayBankQuery)}" autocomplete="off" placeholder="搜索：45°人生、前额叶友好、姐姐、友情、AI写作、航天精神…">
+            <button type="button" id="essayBankClear" ${state.essayBankQuery ? '' : 'hidden'}>清空</button>
+          </label>
+          <label><span>小题型</span><select id="essayBankSubtheme"></select></label>
+          <label><span>写作角度</span><select id="essayBankAngle"><option value="all">全部角度</option>${bank.angles.map((angle) => `<option value="${angle.id}">${escapeHTML(angle.label)}</option>`).join('')}</select></label>
+          <label><span>范文文体</span><select id="essayBankStyle"><option value="all">全部文体</option>${bank.styles.map((style) => `<option value="${style.id}">${escapeHTML(style.label)}</option>`).join('')}</select></label>
+        </form>
+      </section>
+
+      <div class="essay-bank-results-head">
+        <div><span>03 · RESULTS</span><h2 id="essayBankResultTitle">题目清单</h2></div>
+        <b id="essayBankCount">正在整理…</b>
+      </div>
+      <section class="essay-bank-list" id="essayBankList"></section>
+      <div class="essay-bank-load-row">
+        <button class="soft-btn" id="essayBankMore" type="button">加载更多题目</button>
+      </div>
+    `;
+
+    const categoryGrid = document.getElementById('essayBankCategoryGrid');
+    const subthemeSelect = document.getElementById('essayBankSubtheme');
+    const angleSelect = document.getElementById('essayBankAngle');
+    const styleSelect = document.getElementById('essayBankStyle');
+    const queryInput = document.getElementById('essayBankQuery');
+    const clearButton = document.getElementById('essayBankClear');
+    const resultTitle = document.getElementById('essayBankResultTitle');
+    const countNode = document.getElementById('essayBankCount');
+    const listNode = document.getElementById('essayBankList');
+    const moreButton = document.getElementById('essayBankMore');
+    let debounceTimer = null;
+
+    const currentCategory = () => bank.categories.find((category) => category.id === state.essayBankCategory);
+    const updateUrl = () => {
+      const next = new URLSearchParams();
+      if (state.essayBankQuery) next.set('q', state.essayBankQuery);
+      if (state.essayBankCategory !== 'all') next.set('category', state.essayBankCategory);
+      if (state.essayBankSubtheme !== 'all') next.set('subtheme', state.essayBankSubtheme);
+      if (state.essayBankAngle !== 'all') next.set('angle', state.essayBankAngle);
+      if (state.essayBankStyle !== 'all') next.set('style', state.essayBankStyle);
+      const suffix = next.toString() ? `?${next.toString()}` : '';
+      history.replaceState({ page: 'essayBank' }, '', `essay-bank.html${suffix}`);
+    };
+    const fillSubthemes = () => {
+      const category = currentCategory();
+      const items = category
+        ? bank.items.filter((item) => item.categoryId === category.id)
+        : bank.items;
+      const subthemes = Array.from(new Set(items.map((item) => item.subtheme)));
+      if (state.essayBankSubtheme !== 'all' && !subthemes.includes(state.essayBankSubtheme)) {
+        state.essayBankSubtheme = 'all';
+      }
+      subthemeSelect.innerHTML = `<option value="all">全部小题型</option>${subthemes.map((subtheme) => `<option value="${escapeHTML(subtheme)}">${escapeHTML(subtheme)}</option>`).join('')}`;
+      subthemeSelect.value = state.essayBankSubtheme;
+    };
+    const filteredItems = () => {
+      let items = state.essayBankQuery.trim()
+        ? bank.search(state.essayBankQuery, bank.total)
+        : bank.items;
+      if (state.essayBankCategory !== 'all') items = items.filter((item) => item.categoryId === state.essayBankCategory);
+      if (state.essayBankSubtheme !== 'all') items = items.filter((item) => item.subtheme === state.essayBankSubtheme);
+      if (state.essayBankAngle !== 'all') items = items.filter((item) => item.angleId === state.essayBankAngle);
+      if (state.essayBankStyle !== 'all') items = items.filter((item) => item.styleId === state.essayBankStyle);
+      return items;
+    };
+    const renderResults = () => {
+      const items = filteredItems();
+      const visible = items.slice(0, state.essayBankVisible);
+      const category = currentCategory();
+      const titleParts = [category?.label || '全部主题'];
+      if (state.essayBankSubtheme !== 'all') titleParts.push(state.essayBankSubtheme);
+      if (state.essayBankQuery.trim()) titleParts.push(`搜索“${state.essayBankQuery.trim()}”`);
+      resultTitle.textContent = titleParts.join(' · ');
+      countNode.textContent = `${items.length.toLocaleString('zh-CN')} 个题目`;
+      listNode.innerHTML = visible.length
+        ? visible.map(essayBankCard).join('')
+        : `<div class="empty-box"><i>题</i><h3>当前条件下没有题目</h3><p>减少一个筛选条件，或换一个主题词再试。</p></div>`;
+      moreButton.hidden = visible.length >= items.length;
+      moreButton.textContent = `继续加载 · 还有 ${Math.max(0, items.length - visible.length).toLocaleString('zh-CN')} 题`;
+      updateFavoriteButtons();
+    };
+    const applyFilterChange = () => {
+      state.essayBankVisible = 48;
+      updateUrl();
+      renderResults();
+    };
+
+    fillSubthemes();
+    angleSelect.value = state.essayBankAngle;
+    styleSelect.value = state.essayBankStyle;
+    renderResults();
+
+    categoryGrid.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-bank-category]');
+      if (!button) return;
+      state.essayBankCategory = button.dataset.bankCategory || 'all';
+      state.essayBankSubtheme = 'all';
+      categoryGrid.querySelectorAll('[data-bank-category]').forEach((entry) => {
+        entry.classList.toggle('active', entry === button);
+      });
+      fillSubthemes();
+      applyFilterChange();
+    });
+    subthemeSelect.addEventListener('change', () => {
+      state.essayBankSubtheme = subthemeSelect.value;
+      applyFilterChange();
+    });
+    angleSelect.addEventListener('change', () => {
+      state.essayBankAngle = angleSelect.value;
+      applyFilterChange();
+    });
+    styleSelect.addEventListener('change', () => {
+      state.essayBankStyle = styleSelect.value;
+      applyFilterChange();
+    });
+    queryInput.addEventListener('input', () => {
+      clearButton.hidden = !queryInput.value.trim();
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(() => {
+        state.essayBankQuery = queryInput.value.trim();
+        applyFilterChange();
+      }, 55);
+    });
+    document.getElementById('essayBankFilterForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      state.essayBankQuery = queryInput.value.trim();
+      applyFilterChange();
+    });
+    clearButton.addEventListener('click', () => {
+      queryInput.value = '';
+      state.essayBankQuery = '';
+      clearButton.hidden = true;
+      applyFilterChange();
+      queryInput.focus();
+    });
+    moreButton.addEventListener('click', () => {
+      state.essayBankVisible += 48;
+      renderResults();
+    });
+  }
+
+  function renderEssayBankDetail() {
+    const app = document.getElementById('app');
+    const bank = window.ESSAY_BANK;
+    const id = new URLSearchParams(location.search).get('id') || '';
+    const full = bank?.build(id);
+    if (!full) {
+      app.innerHTML = '<div class="empty-box"><i>!</i><h3>没有找到这道作文题</h3><p><a href="essay-bank.html">返回作文题材库 →</a></p></div>';
+      return;
+    }
+    const category = essayBankCategory(full.categoryId);
+    const favoriteId = essayBankFavoriteId(full.id);
+    const related = bank.items
+      .filter((item) => item.id !== full.id && (item.subtheme === full.subtheme || (item.categoryId === full.categoryId && item.subthemeIndex === full.subthemeIndex)))
+      .slice(0, 4);
+    document.title = `${full.shortTitle}｜作文题材库`;
+    app.innerHTML = `
+      <article class="essay-bank-detail" style="--bank-accent:${category?.accent || '#4f5e68'};--bank-soft:${category?.soft || '#eef1f3'}">
+        <header class="essay-bank-detail-hero">
+          <div class="essay-bank-detail-crumb">
+            <a href="essay-bank.html">作文题材库</a><span>→</span>
+            <a href="essay-bank.html?category=${encodeURIComponent(full.categoryId)}">${escapeHTML(full.categoryLabel)}</a>
+            <span>→</span><b>${escapeHTML(full.subtheme)}</b>
+          </div>
+          <div class="essay-bank-detail-title">
+            <div>
+              <span>${escapeHTML(full.categoryLabel)} · ${escapeHTML(full.angleLabel)} · ${escapeHTML(full.styleLabel)}</span>
+              <h1>${escapeHTML(full.shortTitle)}</h1>
+              <p>${escapeHTML(full.thesis)}</p>
+            </div>
+            <div class="essay-bank-detail-actions">
+              ${readLaterButton(favoriteId)}
+              <button type="button" id="copyEssayBankText">复制完整范文</button>
+            </div>
+          </div>
+          <div class="essay-bank-detail-meta">
+            <span><b>${full.charCount}</b> 字原创范文</span>
+            <span><b>${full.outline.length}</b> 层结构提纲</span>
+            <span><b>${full.highlights.length}</b> 条写作亮点</span>
+            <span>题库编号：${escapeHTML(full.id)}</span>
+          </div>
+        </header>
+
+        <div class="essay-bank-detail-layout">
+          <aside class="essay-bank-detail-toc">
+            <b>本页内容</b>
+            <a href="#bankPrompt">01 作文原题</a>
+            <a href="#bankMaterial">02 素材与审题</a>
+            <a href="#bankOutline">03 结构提纲</a>
+            <a href="#bankEssay">04 完整范文</a>
+            <a href="#bankGuide">05 写法提炼</a>
+            <a href="#bankRelated">06 相关变式</a>
+          </aside>
+
+          <div class="essay-bank-detail-body">
+            <section class="essay-bank-detail-section" id="bankPrompt">
+              <span class="essay-bank-section-kicker">01 · PROMPT</span>
+              <h2>作文原题</h2>
+              <div class="essay-bank-prompt-box">
+                <p>${escapeHTML(full.prompt)}</p>
+                <div><span>不少于 800 字</span><span>${escapeHTML(full.styleLabel)}</span><span>${escapeHTML(full.categoryLabel)}</span></div>
+              </div>
+            </section>
+
+            <section class="essay-bank-detail-section" id="bankMaterial">
+              <span class="essay-bank-section-kicker">02 · MATERIAL &amp; THINKING</span>
+              <h2>素材与审题指导</h2>
+              <div class="essay-bank-material-box">
+                <small>可使用的写作材料</small>
+                <p>${escapeHTML(full.material)}</p>
+              </div>
+              <div class="essay-bank-thinking-grid">
+                <article><b>中心论述方向</b><p>${escapeHTML(full.thesis)}</p></article>
+                <article><b>核心写作对象</b><p>围绕“${escapeHTML(full.subtheme)}”，从“${escapeHTML(full.motif)}”切入，连接个人经验与社会现实。</p></article>
+                <article><b>引用与转译</b><p>${escapeHTML(full.quoteText)}——${escapeHTML(full.quoteSource)}。引用后必须解释它如何回应本题，不能只作装饰。</p></article>
+                <article><b>避免空洞</b><p>至少写清一个具体场景、一层关系矛盾和一条行动路径，不用“非常重要”“意义重大”代替论证。</p></article>
+              </div>
+            </section>
+
+            <section class="essay-bank-detail-section" id="bankOutline">
+              <span class="essay-bank-section-kicker">03 · OUTLINE</span>
+              <h2>结构提纲</h2>
+              <ol class="essay-bank-outline">
+                ${full.outline.map((part) => `<li><b>${escapeHTML(part.heading)}</b><p>${escapeHTML(part.text)}</p></li>`).join('')}
+              </ol>
+            </section>
+
+            <section class="essay-bank-detail-section essay-bank-model" id="bankEssay">
+              <div class="essay-bank-model-head">
+                <div><span class="essay-bank-section-kicker">04 · MODEL ESSAY</span><h2>${escapeHTML(full.styleLabel)}范文</h2></div>
+                <b>${full.charCount} 字 · 原创</b>
+              </div>
+              <div class="essay-bank-essay-body">
+                ${full.paragraphs.map((paragraph) => `<p>${escapeHTML(paragraph)}</p>`).join('')}
+              </div>
+            </section>
+
+            <section class="essay-bank-detail-section" id="bankGuide">
+              <span class="essay-bank-section-kicker">05 · WRITING GUIDE</span>
+              <h2>写法提炼与迁移提醒</h2>
+              <ul class="essay-bank-highlights">
+                ${full.highlights.map((highlight) => `<li>${escapeHTML(highlight)}</li>`).join('')}
+              </ul>
+              <p class="essay-bank-final-tip">${escapeHTML(full.finalTip)}</p>
+              <p class="essay-bank-source-note">${escapeHTML(full.sourceNote)}</p>
+            </section>
+
+            <section class="essay-bank-detail-section" id="bankRelated">
+              <span class="essay-bank-section-kicker">06 · RELATED</span>
+              <h2>同题变式与延伸训练</h2>
+              <div class="essay-bank-related-grid">
+                ${related.map((item) => `
+                  <a href="essay-bank-detail.html?id=${encodeURIComponent(item.id)}">
+                    <small>${escapeHTML(item.angleLabel)} · ${escapeHTML(item.styleLabel)}</small>
+                    <b>${escapeHTML(item.shortTitle)}</b>
+                    <span>打开范文 →</span>
+                  </a>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+        </div>
+      </article>
+    `;
+    document.getElementById('copyEssayBankText')?.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(`${full.shortTitle}\n\n${full.essay}`);
+        showToast('完整范文已复制');
+      } catch {
+        showToast('复制失败，请手动选择正文');
+      }
+    });
+    updateFavoriteButtons();
+  }
+
   function renderHotspots() {
     const app = document.getElementById('app');
     const hotspots = state.catalog.filter((item) => item.type === 'hotspot');
@@ -4573,10 +5017,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v39';
+      const cacheKey = 'wm_portal_bundle_v40';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-19');
+        const response = await fetch('portal-bundle-data.js?v=20261223-20');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
