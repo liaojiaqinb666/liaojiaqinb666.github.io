@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v32';
+  const CACHE_KEY = 'wm_portal_bundle_v33';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -9,6 +9,8 @@
       id: 'reading',
       order: '01',
       title: '读写与真题',
+      accent: '#8d443d',
+      soft: '#f6eae7',
       items: [
         ['shenzhen-exam.html', '真', '深圳3+证书作文真题', '最近6年真题与完整例文'],
         ['monthly.html', '月', '每月热点作文素材', '12个月归档与写作训练'],
@@ -20,6 +22,8 @@
       id: 'literature',
       order: '02',
       title: '文学与表达',
+      accent: '#826235',
+      soft: '#f7f0e4',
       items: [
         ['quotes.html', '句', '优美句子摘抄', '原句、出处、主题与例段'],
         ['discover.html?cat=classics', '典', '古典诗学与诗话', '原典观点与古今转译'],
@@ -30,6 +34,8 @@
       id: 'people-business',
       order: '03',
       title: '人物与商业',
+      accent: '#4c6686',
+      soft: '#edf1f7',
       items: [
         ['people.html', '人', '人物通讯', '人物事迹、选择与写作角度'],
         ['entrepreneurs.html', '企', '600位企业家', '企业家档案与议论文素材'],
@@ -40,6 +46,8 @@
       id: 'technology',
       order: '04',
       title: '科技与资讯',
+      accent: '#3e7166',
+      soft: '#e8f2ef',
       items: [
         ['discover.html?cat=tech', '科', '科技公司与 AI', '科学家、企业与技术议题'],
         ['hotspots.html', '闻', '权威实时资讯', '央视新闻、澎湃、中国新闻网'],
@@ -86,17 +94,17 @@
           <nav class="side-library" aria-label="素材目录">
             <div class="side-library-head"><span>素材目录</span><small>DIRECTORY</small></div>
             ${directoryGroups.map((group) => `
-              <section class="side-library-group" data-directory-group="${group.id}">
+              <section class="side-library-group" data-directory-group="${group.id}" style="--directory-accent:${group.accent};--directory-soft:${group.soft}">
                 <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
                   <span class="directory-order">${group.order}</span>
                   <span class="directory-trigger-copy"><b>${group.title}</b><small>${group.items.length} 个独立页面</small></span>
                   <i aria-hidden="true">⌄</i>
                 </button>
                 <div class="side-library-submenu" hidden>
-                  <div class="directory-popover-title"><span>${group.title}</span><small>正在载入目录…</small></div>
-                  ${group.items.map((item) => `
+                  <div class="directory-popover-title"><span><i>${group.order}</i>${group.title}</span><small>一级目录 · 正在载入目录…</small></div>
+                  ${group.items.map((item, itemIndex) => `
                     <a href="${item[0]}" class="side-directory-item">
-                      <span class="directory-item-icon">${item[1]}</span>
+                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${item[1]}</span>
                       <span class="directory-item-copy"><b>${item[2]}</b><small>${item[3]}</small></span>
                       <em>进入 →</em>
                     </a>
@@ -126,7 +134,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-12', {
+      const response = await fetch('portal-bundle.js?v=20261223-13', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
