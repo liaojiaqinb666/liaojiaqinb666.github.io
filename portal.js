@@ -99,7 +99,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-15', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1455,7 +1455,9 @@
           const triggerRect = trigger.getBoundingClientRect();
           const menuHeight = Math.min(submenu.scrollHeight || 180, window.innerHeight - 32);
           const top = Math.max(16, Math.min(triggerRect.bottom + 8, window.innerHeight - menuHeight - 12));
+          const anchorLeft = Math.max(30, Math.min(triggerRect.left + triggerRect.width / 2 - 18, window.innerWidth - 48));
           submenu.style.setProperty('--directory-top', `${top}px`);
+          submenu.style.setProperty('--directory-anchor-left', `${anchorLeft}px`);
         });
       }
     });
@@ -1503,15 +1505,11 @@
                   <i aria-hidden="true">⌄</i>
                 </button>
                 <div class="side-library-submenu" hidden>
-                  <div class="directory-popover-title">
-                    <span><i>${group.order}</i>${escapeHTML(group.title)}</span>
-                    <small>一级目录 · 选择二级目录进入页面</small>
-                  </div>
                   ${group.items.map((item, itemIndex) => `
-                    <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}">
-                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
-                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(item.caption)}</small></span>
-                      <em>进入 →</em>
+                    <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)} · ${escapeHTML(item.caption)}">
+                      <span class="directory-level">${group.order}.${itemIndex + 1}</span>
+                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b></span>
+                      <em>→</em>
                     </a>
                   `).join('')}
                 </div>
@@ -1679,7 +1677,6 @@
       openSearchTransition(document.querySelector('[data-global-search]'));
     });
     window.addEventListener('resize', closeDirectoryMenu);
-    document.getElementById('bottomNav')?.addEventListener('scroll', closeDirectoryMenu, { passive: true });
     document.addEventListener('pointerover', (event) => {
       const link = event.target.closest('a[href]');
       if (!link || event.pointerType === 'touch') return;
@@ -1690,7 +1687,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-15', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1698,7 +1695,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-15', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2192,7 +2189,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-15', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -4389,10 +4386,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v35';
+      const cacheKey = 'wm_portal_bundle_v37';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-15');
+        const response = await fetch('portal-bundle-data.js?v=20261223-17');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
