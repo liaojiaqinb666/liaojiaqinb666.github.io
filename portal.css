@@ -14663,6 +14663,27 @@ body[data-page="about"] h1 {
   background: #fff;
 }
 
+.detail-cover,
+.detail-cover h1,
+.detail-cover p,
+.detail-cover-kicker,
+.entrepreneur-detail-cover h1,
+.entrepreneur-detail-cover p {
+  color: #fff !important;
+}
+
+.detail-cover h1,
+.entrepreneur-detail-cover h1 {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, .1);
+}
+
+.detail-cover-actions button,
+.detail-cover-actions .top-action {
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, .42) !important;
+  background: rgba(255, 255, 255, .12) !important;
+}
+
 @media (max-width: 1279px) {
   .material-grid,
   .feature-grid,
