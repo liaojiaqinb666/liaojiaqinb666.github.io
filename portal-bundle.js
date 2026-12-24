@@ -6906,7 +6906,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -8498,7 +8498,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -8506,7 +8506,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -8542,13 +8542,20 @@ window.EXAMPLE_ESSAYS = [
     if (PAGE === 'shenzhenExam') renderShenzhenExam();
   }
 
-  function featureCard(item) {
+  function featureCard(item, badgeLabel = '') {
     const split = splitCardTitle(item);
+    const tagLabels = [];
+    if (badgeLabel) tagLabels.push(badgeLabel);
+    (item.categories || []).forEach((cat) => {
+      if (cat === 'featured') return;
+      const label = categoryLabel(cat);
+      if (!tagLabels.includes(label)) tagLabels.push(label);
+    });
     return `
       <article class="feature-card tone-${cardTone(item)}" data-open="${escapeHTML(item.id)}">
         ${coverArt(item)}
         <div class="feature-card-body">
-          <div class="feature-tags">${(item.categories || []).slice(0, 2).map((cat) => `<span class="feature-tag">${escapeHTML(categoryLabel(cat))}</span>`).join('')}</div>
+          <div class="feature-tags">${tagLabels.slice(0, 2).map((label) => `<span class="feature-tag">${escapeHTML(label)}</span>`).join('')}</div>
           <span class="card-kicker">${escapeHTML(split.prefix)}</span>
           <h3>${escapeHTML(split.title)}</h3>
           <p>${escapeHTML(item.summary)}</p>
@@ -9000,7 +9007,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-17', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-18', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -9021,21 +9028,127 @@ window.EXAMPLE_ESSAYS = [
     const examData = window.SHENZHEN_EXAM_ESSAYS || [];
     const examSample = examData.find((exam) => exam.year === 2025) || examData[0] || null;
     const verifiedExamYears = examData.filter((exam) => exam.status === 'verified');
-    const featured = state.catalog
-      .filter((item) =>
-        item.type !== 'quote' &&
-        !item.generated &&
-        !['monthly-hotspot', 'rhetoric-tool', 'model-essay'].includes(item.type) &&
-        (item.categories || []).includes('featured')
-      )
-      .slice(0, 10);
+    const curatedPool = state.catalog.filter((item) =>
+      item &&
+      !item.generated &&
+      item.type !== 'quote' &&
+      !['monthly-hotspot', 'exam-essay'].includes(item.type)
+    );
+    const rankedFeaturedPool = [
+      ...curatedPool.filter((item) => (item.categories || []).includes('featured')),
+      ...curatedPool
+    ];
+    const usedFeaturedIds = new Set();
+    const usedFeaturedTitles = new Set();
+    const pickHomeFeature = (matcher) => {
+      const matched = rankedFeaturedPool.find((item) =>
+        !usedFeaturedIds.has(item.id) &&
+        !usedFeaturedTitles.has(item.title) &&
+        matcher(item)
+      );
+      if (!matched) return null;
+      usedFeaturedIds.add(matched.id);
+      usedFeaturedTitles.add(matched.title);
+      return matched;
+    };
+    const hasCategory = (item, category) => (item.categories || []).includes(category);
+    const homeFeaturedSlots = [
+      {
+        label: '人物',
+        match: (item) => hasCategory(item, 'people') && hasCategory(item, 'ecommerce'),
+        fallback: (item) => hasCategory(item, 'people')
+      },
+      {
+        label: 'AI',
+        match: (item) => hasCategory(item, 'ai'),
+        fallback: (item) => hasCategory(item, 'ai')
+      },
+      {
+        label: '科技',
+        match: (item) => hasCategory(item, 'tech') && !hasCategory(item, 'ai'),
+        fallback: (item) => hasCategory(item, 'tech')
+      },
+      {
+        label: '商业',
+        match: (item) => hasCategory(item, 'ecommerce') && !hasCategory(item, 'people') && !hasCategory(item, 'ai'),
+        fallback: (item) => hasCategory(item, 'ecommerce')
+      },
+      {
+        label: '时政',
+        match: (item) => hasCategory(item, 'current') && !hasCategory(item, 'people') && !hasCategory(item, 'tech'),
+        fallback: (item) => hasCategory(item, 'current')
+      },
+      {
+        label: '范文',
+        match: (item) => item.type === 'model-essay',
+        fallback: (item) => hasCategory(item, 'writing')
+      },
+      {
+        label: '古典',
+        match: (item) => hasCategory(item, 'classics'),
+        fallback: (item) => hasCategory(item, 'classics')
+      },
+      {
+        label: '修辞',
+        match: (item) => item.type === 'rhetoric-tool',
+        fallback: (item) => item.type === 'rhetoric-tool'
+      }
+    ];
+    const homeFeaturedCards = homeFeaturedSlots
+      .map((slot) => {
+        const item = pickHomeFeature(slot.match) || (slot.fallback ? pickHomeFeature(slot.fallback) : null);
+        return item ? { item, label: slot.label } : null;
+      })
+      .filter(Boolean);
     const dateSeed = new Date().getDate();
     const dailyQuote = state.quotes[dateSeed % state.quotes.length];
-    const featuredCards = dedupeBySearchTitle(
-      featured.length ? featured : state.catalog.filter((item) => !item.generated)
-    ).slice(0, 4);
+    const dateLabel = new Intl.DateTimeFormat('zh-CN', {
+      month: 'long',
+      day: 'numeric',
+      weekday: 'short'
+    }).format(new Date());
+    const homeChannels = [
+      { label: '人物', href: 'people.html' },
+      { label: '企业与科技', href: 'entrepreneurs.html' },
+      { label: 'AI 前沿', href: 'search.html?q=AI' },
+      { label: '时政热点', href: 'hotspots.html' },
+      { label: '写作范文', href: 'writing.html' },
+      { label: '修辞表达', href: 'rhetoric.html' }
+    ];
 
     app.innerHTML = `
+      <section class="home-editorial" aria-labelledby="homeEditorialTitle">
+        <header class="home-editorial-head">
+          <div class="home-editorial-title">
+            <span>DAILY PICKS · ${escapeHTML(dateLabel)}</span>
+            <h1 id="homeEditorialTitle">今日精选</h1>
+            <p>人物、商业、AI、科技、时政、范文、古典与修辞，每日从资料库中重新编排。</p>
+          </div>
+          <div class="home-editorial-tools">
+            <nav class="home-editorial-channels" aria-label="今日精选内容分类">
+              ${homeChannels.map((channel) => `<a href="${channel.href}">${escapeHTML(channel.label)}</a>`).join('')}
+            </nav>
+            <a class="home-editorial-all" href="discover.html">发现全部内容 <b>→</b></a>
+          </div>
+        </header>
+
+        <div class="home-editorial-quote daily-quote-card">
+          <div>
+            <span class="quote-label">今日一句</span>
+            <blockquote>${escapeHTML(dailyQuote.quoteText)}</blockquote>
+            <cite>—— ${escapeHTML(dailyQuote.author)} · ${escapeHTML(dailyQuote.source)}</cite>
+          </div>
+          <div class="quote-side-actions">
+            ${favoriteButton(dailyQuote.id)}
+            <button class="round-action" id="homeQuoteNext" type="button" title="换一句">↻</button>
+          </div>
+        </div>
+
+        <div class="home-editorial-grid feature-grid">
+          ${homeFeaturedCards.map(({ item, label }) => featureCard(item, label)).join('')}
+        </div>
+      </section>
+
       ${activeMonth ? `
         <section class="home-monthly-feature" aria-labelledby="homeMonthlyTitle">
           <div class="home-monthly-copy">
@@ -9074,24 +9187,6 @@ window.EXAMPLE_ESSAYS = [
           </div>
         </section>
       ` : ''}
-
-      <section class="daily-quote-card home-daily-quote">
-        <div>
-          <span class="quote-label">每日一句</span>
-          <blockquote>${escapeHTML(dailyQuote.quoteText)}</blockquote>
-          <cite>—— ${escapeHTML(dailyQuote.author)} · ${escapeHTML(dailyQuote.source)}</cite>
-        </div>
-        <div class="quote-side-actions">
-          ${favoriteButton(dailyQuote.id)}
-          <button class="round-action" id="homeQuoteNext" type="button" title="换一句">↻</button>
-        </div>
-      </section>
-
-      <div class="section-head">
-        <div><h2>今日精选</h2></div>
-        <a href="discover.html">查看全部 →</a>
-      </div>
-      <section class="feature-grid">${featuredCards.map(featureCard).join('')}</section>
 
       ${examSample ? `
         <section class="home-exam-feature">
@@ -11197,10 +11292,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v37';
+      const cacheKey = 'wm_portal_bundle_v38';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-17');
+        const response = await fetch('portal-bundle-data.js?v=20261223-18');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
