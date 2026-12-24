@@ -7511,7 +7511,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-25', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -9260,7 +9260,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-25', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9268,7 +9268,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-25', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9805,7 +9805,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-25', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -12115,27 +12115,9 @@ window.EXAMPLE_ESSAYS = [
         </div>
       </section>
 
-      <section class="essay-bank-categories" aria-labelledby="essayBankCategoryTitle">
-        <div class="essay-bank-section-head">
-          <div><span>01 · CATEGORY</span><h2 id="essayBankCategoryTitle">按大主题进入</h2></div>
-          <small>12 个大类层级固定，避免题目堆叠混乱</small>
-        </div>
-        <nav class="essay-bank-category-grid" id="essayBankCategoryGrid" aria-label="作文主题分类">
-          <button type="button" data-bank-category="all" class="${state.essayBankCategory === 'all' ? 'active' : ''}">
-            <b>全部</b><strong>${bank.total}</strong><small>全部原创变式题</small>
-          </button>
-          ${bank.categories.map((category) => `
-            <button type="button" data-bank-category="${category.id}" class="${state.essayBankCategory === category.id ? 'active' : ''}" style="--bank-accent:${category.accent};--bank-soft:${category.soft}">
-              <i>${escapeHTML(category.glyph)}</i><b>${escapeHTML(category.label)}</b><strong>${category.count}</strong><small>${category.subthemeCount} 个小题型</small>
-            </button>
-          `).join('')}
-        </nav>
-      </section>
-
       <section class="essay-bank-controls" aria-label="题库筛选">
         <div class="essay-bank-section-head">
-          <div><span>02 · FILTER</span><h2>筛选题目</h2></div>
-          <small>分类、小题型、写作角度与范文文体可以组合使用</small>
+          <div><h2>筛选题目</h2></div>
         </div>
         <form class="essay-bank-filter-form" id="essayBankFilterForm">
           <label class="essay-bank-search">
@@ -12143,6 +12125,7 @@ window.EXAMPLE_ESSAYS = [
             <input id="essayBankQuery" type="search" value="${escapeHTML(state.essayBankQuery)}" autocomplete="off" placeholder="搜索：45°人生、前额叶友好、姐姐、友情、AI写作、航天精神…">
             <button type="button" id="essayBankClear" ${state.essayBankQuery ? '' : 'hidden'}>清空</button>
           </label>
+          <label><span>大主题</span><select id="essayBankCategory"><option value="all">全部主题</option>${bank.categories.map((category) => `<option value="${category.id}" ${category.id === state.essayBankCategory ? 'selected' : ''}>${escapeHTML(category.label)}</option>`).join('')}</select></label>
           <label><span>小题型</span><select id="essayBankSubtheme"></select></label>
           <label><span>写作角度</span><select id="essayBankAngle"><option value="all">全部角度</option>${bank.angles.map((angle) => `<option value="${angle.id}">${escapeHTML(angle.label)}</option>`).join('')}</select></label>
           <label><span>范文文体</span><select id="essayBankStyle"><option value="all">全部文体</option>${bank.styles.map((style) => `<option value="${style.id}">${escapeHTML(style.label)}</option>`).join('')}</select></label>
@@ -12150,7 +12133,7 @@ window.EXAMPLE_ESSAYS = [
       </section>
 
       <div class="essay-bank-results-head">
-        <div><span>03 · RESULTS</span><h2 id="essayBankResultTitle">题目清单</h2></div>
+        <div><h2 id="essayBankResultTitle">题目清单</h2></div>
         <b id="essayBankCount">正在整理…</b>
       </div>
       <section class="essay-bank-list" id="essayBankList"></section>
@@ -12159,7 +12142,7 @@ window.EXAMPLE_ESSAYS = [
       </div>
     `;
 
-    const categoryGrid = document.getElementById('essayBankCategoryGrid');
+    const categorySelect = document.getElementById('essayBankCategory');
     const subthemeSelect = document.getElementById('essayBankSubtheme');
     const angleSelect = document.getElementById('essayBankAngle');
     const styleSelect = document.getElementById('essayBankStyle');
@@ -12195,9 +12178,20 @@ window.EXAMPLE_ESSAYS = [
       subthemeSelect.value = state.essayBankSubtheme;
     };
     const filteredItems = () => {
-      let items = state.essayBankQuery.trim()
-        ? bank.search(state.essayBankQuery, bank.total)
-        : bank.items;
+      let items;
+      if (state.essayBankQuery.trim()) {
+        items = bank.search(state.essayBankQuery, bank.total);
+      } else {
+        const variants = bank.styles.length;
+        items = bank.items.slice().sort((left, right) => {
+          const leftVariant = left.angleIndex * variants + left.styleIndex;
+          const rightVariant = right.angleIndex * variants + right.styleIndex;
+          if (leftVariant !== rightVariant) return leftVariant - rightVariant;
+          const leftSeed = left.subthemeIndex * bank.categories.length + left.categoryIndex;
+          const rightSeed = right.subthemeIndex * bank.categories.length + right.categoryIndex;
+          return leftSeed - rightSeed;
+        });
+      }
       if (state.essayBankCategory !== 'all') items = items.filter((item) => item.categoryId === state.essayBankCategory);
       if (state.essayBankSubtheme !== 'all') items = items.filter((item) => item.subtheme === state.essayBankSubtheme);
       if (state.essayBankAngle !== 'all') items = items.filter((item) => item.angleId === state.essayBankAngle);
@@ -12231,14 +12225,9 @@ window.EXAMPLE_ESSAYS = [
     styleSelect.value = state.essayBankStyle;
     renderResults();
 
-    categoryGrid.addEventListener('click', (event) => {
-      const button = event.target.closest('[data-bank-category]');
-      if (!button) return;
-      state.essayBankCategory = button.dataset.bankCategory || 'all';
+    categorySelect.addEventListener('change', () => {
+      state.essayBankCategory = categorySelect.value || 'all';
       state.essayBankSubtheme = 'all';
-      categoryGrid.querySelectorAll('[data-bank-category]').forEach((entry) => {
-        entry.classList.toggle('active', entry === button);
-      });
       fillSubthemes();
       applyFilterChange();
     });
@@ -12772,10 +12761,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v44';
+      const cacheKey = 'wm_portal_bundle_v45';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-24');
+        const response = await fetch('portal-bundle.js?v=20261223-25');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
