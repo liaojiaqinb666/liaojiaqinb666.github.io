@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v39';
+  const CACHE_KEY = 'wm_portal_bundle_v40';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -12,6 +12,7 @@
       accent: '#8d443d',
       soft: '#f6eae7',
       items: [
+        ['essay-bank.html', '题', '6000篇作文题材库', '12大主题、素材、提纲与范文'],
         ['shenzhen-exam.html', '真', '深圳3+证书作文真题', '最近6年真题与完整例文'],
         ['monthly.html', '月', '每月热点作文素材', '12个月归档与写作训练'],
         ['writing.html', '写', '写作工坊与例文', '写作方法、范文与例段'],
@@ -134,7 +135,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-19', {
+      const response = await fetch('portal-bundle.js?v=20261223-20', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
