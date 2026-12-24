@@ -7511,7 +7511,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -7569,44 +7569,24 @@ window.EXAMPLE_ESSAYS = [
     }
     if (push) history.pushState({ page }, '', target);
 
-    const commit = () => {
-      PAGE = page;
-      document.body.dataset.page = page;
-      document.body.dataset.title = PAGE_META[page].title;
-      document.title = `${PAGE_META[page].title}｜语文 × 电商跨学科语料库`;
-      setupShell();
-      renderCurrentPage();
-      updateFavoriteButtons();
-      bindOpenClicks();
-      const app = document.getElementById('app');
-      app?.classList.remove('page-entering');
-      void app?.offsetWidth;
-      app?.classList.add('page-entering');
-      window.setTimeout(() => app?.classList.remove('page-entering'), 190);
-      if (!options.restoreScroll) window.scrollTo({ top: 0, behavior: 'auto' });
-      if (url.hash) {
-        requestAnimationFrame(() => {
-          try {
-            const targetId = decodeURIComponent(url.hash.slice(1));
-            document.getElementById(targetId)?.scrollIntoView({
-              behavior: 'auto',
-              block: 'start'
-            });
-          } catch {
-            // 无效锚点不影响页面切换。
-          }
-        });
+    PAGE = page;
+    document.body.dataset.page = page;
+    document.body.dataset.title = PAGE_META[page].title;
+    document.title = `${PAGE_META[page].title}｜语文 × 电商跨学科语料库`;
+    setupShell();
+    renderCurrentPage();
+    updateFavoriteButtons();
+    if (!options.restoreScroll) window.scrollTo({ top: 0, behavior: 'auto' });
+    if (url.hash) {
+      try {
+        const targetId = decodeURIComponent(url.hash.slice(1));
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+      } catch {
+        // 无效锚点不影响页面切换。
       }
-      if (typeof options.onCommit === 'function') options.onCommit();
-    };
-
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => {
-        commit();
-        hideRouteProgress();
-        resolve();
-      });
-    });
+    }
+    if (typeof options.onCommit === 'function') options.onCommit();
+    hideRouteProgress();
     return true;
   }
 
@@ -9104,18 +9084,26 @@ window.EXAMPLE_ESSAYS = [
     if (PAGE === 'favorites') renderCurrentPage();
   }
 
-  async function recordRecent(itemId) {
+  function recordRecent(itemId) {
     if (!itemId || !state.account) return;
-    const existing = state.favorites.find(
-      (entry) => entry.id === itemId && entry.kind === 'recent'
-    );
-    if (existing && Date.now() - new Date(existing.savedAt || 0).getTime() < 10 * 60 * 1000) return;
-    const result = await api('/api/favorites', {
-      method: 'POST',
-      body: JSON.stringify({ itemId, kind: 'recent', action: 'add' })
-    });
-    if (result.response.ok && result.data?.ok) {
-      syncFavoriteState(result.data.favorites || []);
+    const schedule = () => {
+      const existing = state.favorites.find(
+        (entry) => entry.id === itemId && entry.kind === 'recent'
+      );
+      if (existing && Date.now() - new Date(existing.savedAt || 0).getTime() < 30 * 60 * 1000) return;
+      api('/api/favorites', {
+        method: 'POST',
+        body: JSON.stringify({ itemId, kind: 'recent', action: 'add' })
+      }).then((result) => {
+        if (result.response.ok && result.data?.ok) {
+          syncFavoriteState(result.data.favorites || []);
+        }
+      }).catch(() => {});
+    };
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(schedule, { timeout: 1800 });
+    } else {
+      window.setTimeout(schedule, 900);
     }
   }
 
@@ -9272,7 +9260,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9280,7 +9268,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9817,7 +9805,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-24', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -12784,10 +12772,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v43';
+      const cacheKey = 'wm_portal_bundle_v44';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-23');
+        const response = await fetch('portal-bundle.js?v=20261223-24');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
