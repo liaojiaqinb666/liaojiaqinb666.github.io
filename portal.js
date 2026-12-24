@@ -99,7 +99,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-14', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1430,7 +1430,6 @@
 
   function closeDirectoryMenu() {
     state.directoryOpen = '';
-    document.getElementById('directorySheetBackdrop')?.remove();
     document.querySelectorAll('[data-directory-group]').forEach((section) => {
       section.classList.remove('open');
       const trigger = section.querySelector('[data-directory-toggle]');
@@ -1451,19 +1450,12 @@
       trigger?.setAttribute('aria-expanded', String(open));
       if (!submenu) return;
       submenu.hidden = !open;
-    });
-    if (next) {
-      let backdrop = document.getElementById('directorySheetBackdrop');
-      if (!backdrop) {
-        backdrop = document.createElement('div');
-        backdrop.id = 'directorySheetBackdrop';
-        backdrop.className = 'directory-sheet-backdrop';
-        backdrop.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(backdrop);
+      if (open) {
+        requestAnimationFrame(() => {
+          submenu.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+        });
       }
-    } else {
-      document.getElementById('directorySheetBackdrop')?.remove();
-    }
+    });
   }
 
   function bottomNavMarkup() {
@@ -1543,7 +1535,6 @@
     const topbar = document.getElementById('topbar');
     const bottomNav = document.getElementById('bottomNav');
     state.directoryOpen = '';
-    document.getElementById('directorySheetBackdrop')?.remove();
     if (topbar) topbar.innerHTML = topbarMarkup();
     if (bottomNav) bottomNav.innerHTML = bottomNavMarkup();
     document.getElementById('logoutBtn')?.addEventListener('click', async () => {
@@ -1696,7 +1687,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-14', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1704,7 +1695,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-14', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2198,7 +2189,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-14', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -4395,10 +4386,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v33';
+      const cacheKey = 'wm_portal_bundle_v34';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-13');
+        const response = await fetch('portal-bundle-data.js?v=20261223-14');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
