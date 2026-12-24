@@ -12762,7 +12762,7 @@ body[data-page="essayBankDetail"] .page-main {
 
 .essay-bank-filter-form {
   display: grid;
-  grid-template-columns: minmax(300px, 1.6fr) repeat(3, minmax(150px, .72fr));
+  grid-template-columns: minmax(280px, 1.5fr) repeat(4, minmax(125px, .62fr));
   align-items: end;
   padding: 14px;
   border-radius: 17px;
@@ -14663,6 +14663,85 @@ body[data-page="about"] h1 {
   background: #fff;
 }
 
+/* Flat horizontal directory: remove boxes and force one-line labels */
+.bottom-nav .left-main-nav a,
+.bottom-nav .left-personal-nav a,
+.bottom-nav .side-library-trigger,
+.bottom-nav .side-direct-group {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.bottom-nav .left-main-nav a.active,
+.bottom-nav .left-personal-nav a.active,
+.bottom-nav .side-library-trigger.has-active,
+.bottom-nav .side-library-group.open .side-library-trigger,
+.bottom-nav .side-direct-group.active {
+  color: #111416 !important;
+  background: transparent !important;
+  box-shadow: inset 3px 0 0 #202426 !important;
+}
+
+.bottom-nav .directory-order {
+  width: 26px !important;
+  height: auto !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.bottom-nav .side-library-submenu {
+  padding-left: 8px !important;
+  border-left: 0 !important;
+  margin-left: 17px !important;
+}
+
+.bottom-nav .side-directory-item {
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 36px !important;
+  padding: 4px 7px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  gap: 6px !important;
+}
+
+.bottom-nav .side-directory-item.active,
+.bottom-nav .side-directory-item:hover {
+  color: #111416 !important;
+  background: transparent !important;
+  box-shadow: inset 2px 0 0 #202426 !important;
+  transform: none !important;
+}
+
+.bottom-nav .directory-item-copy {
+  display: block !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.bottom-nav .directory-item-copy b {
+  display: block !important;
+  overflow: hidden !important;
+  color: inherit;
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.bottom-nav .side-directory-item em {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap !important;
+}
+
 .detail-cover,
 .detail-cover h1,
 .detail-cover p,
@@ -14682,6 +14761,30 @@ body[data-page="about"] h1 {
   color: #fff !important;
   border-color: rgba(255, 255, 255, .42) !important;
   background: rgba(255, 255, 255, .12) !important;
+}
+
+@media (max-width: 1279px) {
+  .weekly-hot-board ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 1039px) {
+  .home-exam-year-grid,
+  .home-path-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .weekly-hot-board ol {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-exam-year-grid,
+  .home-path-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 @media (max-width: 1279px) {
@@ -15728,6 +15831,61 @@ body.login-body {
   font-style: normal;
   font-weight: 900;
   text-align: right;
+}
+
+/* Compact weekly board */
+.weekly-hot-board {
+  padding: 18px 20px 20px !important;
+  border-radius: 19px !important;
+}
+
+.weekly-hot-board > header {
+  margin-bottom: 10px !important;
+}
+
+.weekly-hot-board > header h2 {
+  font-size: 30px !important;
+}
+
+.weekly-hot-board ol {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-rows: none !important;
+  grid-auto-flow: row !important;
+  gap: 8px !important;
+}
+
+.weekly-hot-board li a {
+  min-height: 68px !important;
+  grid-template-columns: 32px minmax(0, 1fr) auto !important;
+  padding: 8px 9px !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  gap: 8px !important;
+}
+
+.weekly-hot-board li > a > span {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
+}
+
+.weekly-hot-board li b {
+  display: -webkit-box !important;
+  overflow: hidden;
+  font-size: 12px !important;
+  line-height: 1.42 !important;
+  white-space: normal !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.weekly-hot-board li small {
+  font-size: 9px !important;
+}
+
+.weekly-hot-board li em {
+  font-size: 10px !important;
 }
 
 /* Search landing page */
