@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f8f8f5"/>
+      <stop offset=".5" stop-color="#f2f4f2"/>
+      <stop offset="1" stop-color="#e9eeeb"/>
+    </linearGradient>
+    <filter id="wash" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+    <radialGradient id="mist">
+      <stop offset="0" stop-color="#33413f" stop-opacity=".2"/>
+      <stop offset=".55" stop-color="#52615e" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#52615e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1600" height="1000" fill="url(#paper)"/>
+  <g filter="url(#wash)" fill="#263533" opacity=".13">
+    <path d="M-90 305 C90 185 170 250 278 168 C394 78 500 222 615 192 C740 158 825 302 984 242 C1135 185 1262 78 1405 180 C1500 248 1570 214 1700 135 L1700 480 C1475 404 1285 441 1110 380 C905 309 735 425 530 348 C338 275 156 420 -90 350 Z"/>
+    <path d="M-120 780 C80 650 240 710 390 606 C520 514 650 660 810 588 C982 510 1080 678 1248 606 C1408 536 1518 590 1710 500 L1710 1030 L-120 1030 Z" opacity=".72"/>
+    <path d="M-50 610 C150 510 275 560 430 482 C580 406 670 520 820 460 C1000 390 1140 510 1300 442 C1450 380 1555 420 1680 366 L1680 590 C1470 540 1320 610 1150 548 C965 480 830 590 640 532 C450 474 300 595 120 560 C35 543 -10 564 -50 590 Z" opacity=".46"/>
+  </g>
+  <g filter="url(#soft)">
+    <circle cx="180" cy="180" r="210" fill="url(#mist)"/>
+    <circle cx="1450" cy="290" r="250" fill="url(#mist)"/>
+    <circle cx="1110" cy="870" r="260" fill="url(#mist)"/>
+    <circle cx="360" cy="870" r="190" fill="url(#mist)"/>
+  </g>
+  <g fill="none" stroke="#253331" stroke-linecap="round" opacity=".11">
+    <path d="M1335 70 C1310 215 1320 330 1300 495" stroke-width="9"/>
+    <path d="M1320 178 C1268 148 1238 112 1214 72" stroke-width="6"/>
+    <path d="M1317 247 C1370 207 1401 176 1430 137" stroke-width="6"/>
+    <path d="M1308 322 C1258 295 1222 259 1198 215" stroke-width="5"/>
+    <path d="M1304 392 C1356 357 1392 325 1425 285" stroke-width="5"/>
+    <path d="M161 604 C206 512 226 425 220 324" stroke-width="7"/>
+    <path d="M211 500 C250 462 273 427 290 386" stroke-width="5"/>
+    <path d="M203 420 C163 386 139 350 122 310" stroke-width="5"/>
+  </g>
+</svg>
