@@ -5221,6 +5221,169 @@ body:not(.login-body) .page-main {
   }
 }
 
+/* Final directory presentation: level-two tree directly below its level-one heading */
+@media (min-width: 1040px) {
+  .side-library-trigger {
+    background: color-mix(in srgb, var(--directory-soft, #eef1f3) 74%, #fff);
+    box-shadow: inset 3px 0 0 color-mix(in srgb, var(--directory-accent, #5a666c) 68%, transparent), 0 5px 12px rgba(38, 50, 57, .055);
+  }
+
+  .side-library-group.open .side-library-trigger {
+    background: color-mix(in srgb, var(--directory-soft, #eef1f3) 88%, #fff);
+  }
+
+  .side-library-submenu {
+    position: static;
+    z-index: auto;
+    display: grid;
+    width: calc(100% - 12px);
+    grid-template-columns: 1fr;
+    padding: 9px 7px 8px;
+    border: 0;
+    border-left: 3px solid var(--directory-accent, #5a666c);
+    border-radius: 13px;
+    margin: 5px 0 7px 9px;
+    overflow: visible;
+    background: color-mix(in srgb, var(--directory-soft, #eef1f3) 78%, #fff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+    gap: 6px;
+    animation: directoryInlineIn 140ms linear both;
+  }
+
+  .side-library-submenu::before {
+    display: none;
+  }
+
+  .directory-popover-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1px 3px 5px;
+    color: var(--directory-accent, #343d42);
+    gap: 6px;
+  }
+
+  .directory-popover-title span {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    font-family: var(--serif);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+    gap: 6px;
+  }
+
+  .directory-popover-title span i {
+    display: grid;
+    min-width: 27px;
+    height: 23px;
+    padding: 0 5px;
+    border-radius: 7px;
+    color: #fff;
+    background: var(--directory-accent, #343d42);
+    font-family: var(--sans);
+    font-size: 9px;
+    font-style: normal;
+    place-items: center;
+  }
+
+  .directory-popover-title small {
+    color: #919a9f;
+    font-size: 7.5px;
+    line-height: 1.35;
+    text-align: right;
+  }
+
+  .side-directory-item {
+    display: grid;
+    grid-template-columns: 39px minmax(0, 1fr) auto;
+    align-items: center;
+    min-height: 56px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    color: #424b50;
+    background: rgba(255, 255, 255, .42);
+    box-shadow: none;
+    gap: 8px;
+  }
+
+  .side-directory-item:hover {
+    background: rgba(255, 255, 255, .82);
+    transform: translate3d(2px, 0, 0);
+  }
+
+  .side-directory-item.active {
+    color: #17191b;
+    background: rgba(255, 255, 255, .9);
+    box-shadow: inset 3px 0 0 var(--directory-accent, #5a666c);
+  }
+
+  .directory-item-icon {
+    display: flex;
+    width: 37px;
+    height: 42px;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: 9px;
+    color: var(--directory-accent, #4f5b62);
+    background: rgba(255, 255, 255, .72);
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1.05;
+    gap: 2px;
+  }
+
+  .directory-item-icon small {
+    color: color-mix(in srgb, var(--directory-accent, #4f5b62) 72%, #8b959a);
+    font-size: 7.5px;
+    font-weight: 900;
+  }
+
+  .side-directory-item.active .directory-item-icon {
+    color: var(--directory-accent, #4f5b62);
+    background: color-mix(in srgb, var(--directory-soft, #eef1f3) 72%, #fff);
+  }
+
+  .directory-item-copy {
+    min-width: 0;
+  }
+
+  .directory-item-copy b,
+  .directory-item-copy small {
+    display: block;
+  }
+
+  .directory-item-copy b {
+    overflow: hidden;
+    font-family: var(--sans);
+    font-size: 12.5px;
+    font-weight: 760;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .directory-item-copy small {
+    margin-top: 2px;
+    overflow: hidden;
+    color: #858f94;
+    font-size: 8.5px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .side-directory-item em {
+    color: #7f8a90;
+    font-size: 8.5px;
+    font-style: normal;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+}
+
 /* Centered monochrome login cover */
 .login-body {
   min-height: 100vh;
