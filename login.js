@@ -7,7 +7,7 @@
   const errorNode = document.getElementById('loginError');
   const submit = document.getElementById('loginSubmit');
   const toggle = document.getElementById('passwordToggle');
-  const cacheKey = 'wm_portal_bundle_v42';
+  const cacheKey = 'wm_portal_bundle_v43';
 
   async function jsonRequest(url, options = {}) {
     if (window.WM_CLOUD && typeof window.WM_CLOUD.api === 'function') {
@@ -30,7 +30,7 @@
   async function preloadBundle() {
     try {
       if (sessionStorage.getItem(cacheKey)) return;
-      const response = await fetch('portal-bundle.js?v=20261223-22');
+      const response = await fetch('portal-bundle.js?v=20261223-23');
       if (!response.ok) return;
       const source = await response.text();
       sessionStorage.setItem(cacheKey, source);

@@ -1,17 +1,17 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v42';
+  const CACHE_KEY = 'wm_portal_bundle_v43';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
     { id: 'composition', order: '01', title: '作文题材与素材', accent: '#555', soft: '#f0f0f0', items: [['essay-bank.html', '题', '作文题总库', '']] },
     { id: 'exam', order: '02', title: '三加证书作文真题', accent: '#555', soft: '#f0f0f0', items: [['shenzhen-exam.html', '真', '真题总览', '']] },
-    { id: 'news', order: '03', title: '实时资讯', direct: 'hotspots.html' },
+    { id: 'news', order: '03', title: '实时资讯与本周热榜', direct: 'hotspots.html' },
     { id: 'rhetoric', order: '04', title: '独立修辞库', accent: '#555', soft: '#f0f0f0', items: [['rhetoric.html', '辞', '修辞总览', '']] },
     { id: 'workshop', order: '05', title: '写作工坊与例文', accent: '#555', soft: '#f0f0f0', items: [['writing.html', '写', '例文总览', ''], ['guide.html', '导', '写作指导', '']] },
     { id: 'figures', order: '06', title: '电商风云人物', accent: '#555', soft: '#f0f0f0', items: [['entrepreneurs.html', '企', '人物总览', '']] },
-    { id: 'classics', order: '07', title: '古诗词', accent: '#555', soft: '#f0f0f0', items: [['discover.html?cat=classics', '诗', '古诗词总览', '']] },
+    { id: 'classics', order: '07', title: '古诗词', accent: '#555', soft: '#f0f0f0', items: [['poetry.html', '诗', '古诗词总览', '']] },
     { id: 'quotes', order: '08', title: '优美词句', accent: '#555', soft: '#f0f0f0', items: [['quotes.html', '句', '词句总览', '']] }
   ];
 
@@ -37,7 +37,7 @@
     }
     if (bottomNav) {
       bottomNav.innerHTML = `
-        <div class="side-mobile-brand"><span class="topbar-mark">文</span><div><b>文脉商声</b><small>语文学习资料库</small></div></div>
+        <div class="side-mobile-brand"><span class="topbar-mark">文</span><div><b>文脉商声</b><small>为您提供素材与指导的庞大素材库</small></div></div>
         <nav class="left-main-nav">
           <a href="home.html"><i>首</i><span>首页</span><em>→</em></a>
           <a href="search.html"><i>搜</i><span>全库搜索</span><em>→</em></a>
@@ -61,7 +61,6 @@
                 <div class="directory-popover-title"><span>${group.title}</span></div>
                 ${group.items.map((item, itemIndex) => `
                   <a href="${item[0]}" class="side-directory-item">
-                    <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${item[1]}</span>
                     <span class="directory-item-copy"><b>${item[2]}</b></span>
                     <em>→</em>
                   </a>
@@ -91,7 +90,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-22', {
+      const response = await fetch('portal-bundle.js?v=20261223-23', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
