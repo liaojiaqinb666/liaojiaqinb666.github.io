@@ -99,7 +99,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1373,6 +1373,8 @@
       id: 'reading',
       order: '01',
       title: '读写与真题',
+      accent: '#8d443d',
+      soft: '#f6eae7',
       items: [
         { href: 'shenzhen-exam.html', icon: '真', label: '深圳3+证书作文真题', caption: '最近6年真题与完整例文' },
         { href: 'monthly.html', icon: '月', label: '每月热点作文素材', caption: '12个月归档与写作训练' },
@@ -1384,6 +1386,8 @@
       id: 'literature',
       order: '02',
       title: '文学与表达',
+      accent: '#826235',
+      soft: '#f7f0e4',
       items: [
         { href: 'quotes.html', icon: '句', label: '优美句子摘抄', caption: '原句、出处、主题与例段' },
         { href: 'discover.html?cat=classics', icon: '典', label: '古典诗学与诗话', caption: '原典观点与古今转译' },
@@ -1394,6 +1398,8 @@
       id: 'people-business',
       order: '03',
       title: '人物与商业',
+      accent: '#4c6686',
+      soft: '#edf1f7',
       items: [
         { href: 'people.html', icon: '人', label: '人物通讯', caption: '人物事迹、选择与写作角度' },
         { href: 'entrepreneurs.html', icon: '企', label: '600位企业家', caption: '企业家档案与议论文素材' },
@@ -1404,6 +1410,8 @@
       id: 'technology',
       order: '04',
       title: '科技与资讯',
+      accent: '#3e7166',
+      soft: '#e8f2ef',
       items: [
         { href: 'discover.html?cat=tech', icon: '科', label: '科技公司与 AI', caption: '科学家、企业与技术议题' },
         { href: 'hotspots.html', icon: '闻', label: '权威实时资讯', caption: '央视新闻、澎湃、中国新闻网' },
@@ -1422,6 +1430,7 @@
 
   function closeDirectoryMenu() {
     state.directoryOpen = '';
+    document.getElementById('directorySheetBackdrop')?.remove();
     document.querySelectorAll('[data-directory-group]').forEach((section) => {
       section.classList.remove('open');
       const trigger = section.querySelector('[data-directory-toggle]');
@@ -1442,13 +1451,19 @@
       trigger?.setAttribute('aria-expanded', String(open));
       if (!submenu) return;
       submenu.hidden = !open;
-      if (open) {
-        const rect = trigger.getBoundingClientRect();
-        const menuHeight = Math.min(submenu.scrollHeight || 280, window.innerHeight - 32);
-        const top = Math.max(16, Math.min(rect.top - 4, window.innerHeight - menuHeight - 16));
-        submenu.style.setProperty('--directory-top', `${top}px`);
-      }
     });
+    if (next) {
+      let backdrop = document.getElementById('directorySheetBackdrop');
+      if (!backdrop) {
+        backdrop = document.createElement('div');
+        backdrop.id = 'directorySheetBackdrop';
+        backdrop.className = 'directory-sheet-backdrop';
+        backdrop.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(backdrop);
+      }
+    } else {
+      document.getElementById('directorySheetBackdrop')?.remove();
+    }
   }
 
   function bottomNavMarkup() {
@@ -1486,17 +1501,20 @@
           ${DIRECTORY_GROUPS.map((group) => {
             const groupActive = group.items.some(directoryItemIsActive);
             return `
-              <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}">
+              <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}" style="--directory-accent:${group.accent};--directory-soft:${group.soft}">
                 <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
                   <span class="directory-order">${group.order}</span>
                   <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b><small>${group.items.length} 个独立页面</small></span>
                   <i aria-hidden="true">⌄</i>
                 </button>
                 <div class="side-library-submenu" hidden>
-                  <div class="directory-popover-title"><span>${escapeHTML(group.title)}</span><small>选择二级目录进入页面</small></div>
-                  ${group.items.map((item) => `
+                  <div class="directory-popover-title">
+                    <span><i>${group.order}</i>${escapeHTML(group.title)}</span>
+                    <small>一级目录 · 选择二级目录进入页面</small>
+                  </div>
+                  ${group.items.map((item, itemIndex) => `
                     <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}">
-                      <span class="directory-item-icon">${escapeHTML(item.icon)}</span>
+                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
                       <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(item.caption)}</small></span>
                       <em>进入 →</em>
                     </a>
@@ -1524,6 +1542,8 @@
   function setupShell() {
     const topbar = document.getElementById('topbar');
     const bottomNav = document.getElementById('bottomNav');
+    state.directoryOpen = '';
+    document.getElementById('directorySheetBackdrop')?.remove();
     if (topbar) topbar.innerHTML = topbarMarkup();
     if (bottomNav) bottomNav.innerHTML = bottomNavMarkup();
     document.getElementById('logoutBtn')?.addEventListener('click', async () => {
@@ -1676,7 +1696,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1684,7 +1704,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2178,7 +2198,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-12', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-13', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -4375,10 +4395,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v32';
+      const cacheKey = 'wm_portal_bundle_v33';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-12');
+        const response = await fetch('portal-bundle-data.js?v=20261223-13');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
