@@ -7,7 +7,7 @@
   const KV_APP_KEY = 'dj5pdoah';
   const KV_BASE = 'https://keyvalue.immanuel.co/api/KeyVal';
   const CACHE_TTL = 5 * 60 * 1000;
-  const MAX_FAVORITES = 200;
+  const MAX_FAVORITES = 300;
 
   function sequence(start, count) {
     return Array.from({ length: count }, (_, index) => String(start + index));
@@ -316,14 +316,21 @@
           const body = parseBody(requestOptions);
           const itemId = String(body.itemId || '').trim();
           if (!itemId) return result({ ok: false, message: '缺少资料编号' }, 400);
+          const requestedKind = String(body.kind || 'read_later');
+          const kind = ['read_later', 'collection', 'recent'].includes(requestedKind)
+            ? requestedKind
+            : 'read_later';
 
           const favorites = await getFavorites(account, true);
-          const existingIndex = favorites.findIndex((entry) => entry.id === itemId);
+          const existingIndex = favorites.findIndex(
+            (entry) => entry.id === itemId && (entry.kind || 'read_later') === kind
+          );
           const shouldRemove = method === 'DELETE' || body.action === 'remove';
           if (shouldRemove) {
             if (existingIndex >= 0) favorites.splice(existingIndex, 1);
-          } else if (existingIndex < 0) {
-            favorites.unshift({ id: itemId, savedAt: new Date().toISOString() });
+          } else {
+            if (existingIndex >= 0) favorites.splice(existingIndex, 1);
+            favorites.unshift({ id: itemId, kind, savedAt: new Date().toISOString() });
           }
 
           const saved = await writeCloudFavorites(account, favorites);
