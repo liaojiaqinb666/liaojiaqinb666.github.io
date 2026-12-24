@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v35';
+  const CACHE_KEY = 'wm_portal_bundle_v37';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -101,12 +101,11 @@
                   <i aria-hidden="true">⌄</i>
                 </button>
                 <div class="side-library-submenu" hidden>
-                  <div class="directory-popover-title"><span><i>${group.order}</i>${group.title}</span><small>一级目录 · 正在载入目录…</small></div>
                   ${group.items.map((item, itemIndex) => `
                     <a href="${item[0]}" class="side-directory-item">
-                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${item[1]}</span>
-                      <span class="directory-item-copy"><b>${item[2]}</b><small>${item[3]}</small></span>
-                      <em>进入 →</em>
+                      <span class="directory-level">${group.order}.${itemIndex + 1}</span>
+                      <span class="directory-item-copy"><b>${item[2]}</b></span>
+                      <em>→</em>
                     </a>
                   `).join('')}
                 </div>
@@ -134,7 +133,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-15', {
+      const response = await fetch('portal-bundle.js?v=20261223-17', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
