@@ -116,7 +116,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1424,18 +1424,7 @@
       id: 'news',
       order: '03',
       title: '实时资讯',
-      items: [
-        { href: 'hotspots.html', icon: '讯', label: '实时资讯' },
-        { href: 'monthly.html', icon: '月', label: '本月热点素材' },
-        { href: 'monthly.html?archive=1', icon: '档', label: '往月素材归档' },
-        { href: 'hotspots.html?category=livelihood', icon: '民', label: '社会民生' },
-        { href: 'hotspots.html?category=politics', icon: '政', label: '时政要闻' },
-        { href: 'hotspots.html?category=economy', icon: '经', label: '经济发展' },
-        { href: 'hotspots.html?category=tech', icon: '科', label: '科技教育' },
-        { href: 'hotspots.html?category=culture', icon: '文', label: '文化体育' },
-        { href: 'hotspots.html?category=eco', icon: '法', label: '生态法治' },
-        { href: 'hotspots.html?category=world', icon: '国', label: '国际观察' }
-      ]
+      direct: 'hotspots.html'
     },
     {
       id: 'rhetoric',
@@ -1455,6 +1444,11 @@
       title: '写作工坊与例文',
       items: [
         { href: 'writing.html', icon: '写', label: '例文总览' },
+        { href: 'guide.html', icon: '导', label: '写作指导' },
+        { href: 'guide.html#guide-topic', icon: '审', label: '审题立意' },
+        { href: 'guide.html#guide-thinking', icon: '思', label: '思维展开' },
+        { href: 'guide.html#guide-material', icon: '材', label: '选材用材' },
+        { href: 'guide.html#guide-practice', icon: '练', label: '迁移训练' },
         { href: 'discover.html?cat=writing&q=%E8%AE%AE%E8%AE%BA', icon: '议', label: '议论文范例' },
         { href: 'discover.html?cat=writing&q=%E8%AE%B0%E5%8F%99', icon: '记', label: '记叙文范例' },
         { href: 'discover.html?cat=writing&q=%E6%97%B6%E8%AF%84', icon: '评', label: '时评范例' }
@@ -1494,19 +1488,6 @@
         { href: 'discover.html?cat=quotes&q=%E5%8F%8B%E6%83%85', icon: '友', label: '友情' },
         { href: 'discover.html?cat=quotes&q=%E6%88%90%E9%95%BF', icon: '长', label: '成长' },
         { href: 'discover.html?cat=quotes&q=%E5%AE%B6%E5%9B%BD', icon: '国', label: '家国' }
-      ]
-    },
-    {
-      id: 'guide',
-      order: '09',
-      title: '写作指导',
-      items: [
-        { href: 'guide.html', icon: '导', label: '指导总览' },
-        { href: 'guide.html#guide-topic', icon: '审', label: '审题立意' },
-        { href: 'guide.html#guide-thinking', icon: '思', label: '思维展开' },
-        { href: 'guide.html#guide-material', icon: '材', label: '选材用材' },
-        { href: 'guide.html#guide-paragraph', icon: '段', label: '例段写作' },
-        { href: 'guide.html#guide-practice', icon: '练', label: '迁移训练' }
       ]
     }
   ];
@@ -1574,15 +1555,26 @@
       <div class="side-library-head"><span>内容分类</span></div>
       <nav class="side-library" aria-label="内容分类">
         ${DIRECTORY_GROUPS.map((group) => {
+          if (group.direct) {
+            const directActive = directoryItemIsActive({ href: group.direct });
+            return `
+              <a class="side-library-trigger side-direct-group ${directActive ? 'has-active active' : ''}" href="${group.direct}">
+                <span class="directory-order">${group.order}</span>
+                <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b></span>
+                <i aria-hidden="true">→</i>
+              </a>
+            `;
+          }
           const groupActive = group.items.some(directoryItemIsActive);
+          const isOpen = state.directoryOpen === group.id;
           return `
-            <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}">
-              <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
+            <section class="side-library-group ${groupActive ? 'has-active' : ''} ${isOpen ? 'open' : ''}" data-directory-group="${group.id}">
+              <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="${isOpen}">
                 <span class="directory-order">${group.order}</span>
                 <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b></span>
                 <i aria-hidden="true">⌄</i>
               </button>
-              <div class="side-library-submenu" hidden>
+              <div class="side-library-submenu" ${isOpen ? '' : 'hidden'}>
                 <div class="directory-popover-title"><span>${escapeHTML(group.title)}</span></div>
                 ${group.items.map((item, itemIndex) => `
                   <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)}">
@@ -1616,7 +1608,9 @@
   function setupShell() {
     const topbar = document.getElementById('topbar');
     const bottomNav = document.getElementById('bottomNav');
-    state.directoryOpen = '';
+    if (state.directoryOpen && !DIRECTORY_GROUPS.some((group) => group.id === state.directoryOpen && !group.direct)) {
+      state.directoryOpen = '';
+    }
     document.body.classList.remove('mobile-nav-open');
     if (topbar) topbar.innerHTML = topbarMarkup();
     if (bottomNav) bottomNav.innerHTML = bottomNavMarkup();
@@ -1840,7 +1834,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1848,7 +1842,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2238,9 +2232,13 @@
     const initialQuery = params.get('q') || '';
     const exampleGroups = [
       ['人物', ['雷军', '余承东', '任正非', '钱学森', '袁隆平', '马斯克']],
-      ['科技与公司', ['华为鸿蒙', '抖音', '小红书', 'DeepSeek', '克劳德', 'Codex']],
-      ['写作与修辞', ['开头', '结尾', '通感', '比喻', '例段', '题解']],
-      ['深圳3+证书', ['3+证书', '深圳高职高考', '2025作文', '2024作文', '工匠精神', '技能人才']]
+      ['科技与 AI', ['华为鸿蒙', 'DeepSeek', 'Claude', 'Codex', '航天精神', '人工智能']],
+      ['作文与修辞', ['亲情', '友情', '45°人生', '前额叶友好', '比喻', '例段']],
+      ['热点与真题', ['社会民生', '科技教育', '3+证书', '2025作文', '工匠精神', '技能人才']]
+    ];
+    const hotSearches = [
+      '45°人生', '前额叶友好', '亲情', '友情', '科技创新', 'AI写作',
+      '雷军', '余承东', '航天精神', '社会民生', '文化传承', '生态保护'
     ];
     document.title = '全库搜索｜语文 × 电商跨学科语料库';
     app.innerHTML = `
@@ -2271,7 +2269,7 @@
 
     const renderExperience = () => {
       const query = currentQuery;
-      const suggestionList = searchUniverseSuggestions(query, 8);
+      const suggestionList = query ? searchUniverseSuggestions(query, 8) : [];
       suggestions.innerHTML = suggestionList.length
         ? `<span>${query ? '相关词' : '常用词'}</span>${suggestionList.map((item) =>
             `<button type="button" data-query-suggest="${escapeHTML(item)}">${escapeHTML(item)}</button>`
@@ -2280,14 +2278,29 @@
 
       if (!query) {
         previewSection.innerHTML = `
-          <div class="search-start-groups">
-            ${exampleGroups.map(([title, items]) => `
-              <section>
-                <h2>${escapeHTML(title)}</h2>
-                <div>${items.map((item) => `<button type="button" data-search-example="${escapeHTML(item)}">${escapeHTML(item)}</button>`).join('')}</div>
-              </section>
-            `).join('')}
-          </div>
+          <section class="search-home-panel">
+            <header><span>01</span><h2>高频搜索</h2></header>
+            <div class="search-hot-grid">
+              ${hotSearches.map((item, index) => `
+                <button type="button" data-search-example="${escapeHTML(item)}">
+                  <small>${String(index + 1).padStart(2, '0')}</small>
+                  <b>${escapeHTML(item)}</b>
+                  <i>→</i>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+          <section class="search-home-panel">
+            <header><span>02</span><h2>推荐搜索</h2></header>
+            <div class="search-start-groups">
+              ${exampleGroups.map(([title, items]) => `
+                <section>
+                  <h2>${escapeHTML(title)}</h2>
+                  <div>${items.map((item) => `<button type="button" data-search-example="${escapeHTML(item)}">${escapeHTML(item)}</button>`).join('')}</div>
+                </section>
+              `).join('')}
+            </div>
+          </section>
         `;
         return;
       }
@@ -2363,7 +2376,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -2530,6 +2543,66 @@
           </aside>
         </section>
       ` : ''}
+
+      <section class="home-block">
+        <div class="home-block-head">
+          <h2>核心学习模块</h2>
+          <a href="search.html">全库搜索 →</a>
+        </div>
+        <div class="home-module-grid">
+          ${[
+            ['题', '作文题材库', 'essay-bank.html'],
+            ['真', '三加证书真题', 'shenzhen-exam.html'],
+            ['闻', '实时资讯', 'hotspots.html'],
+            ['辞', '独立修辞库', 'rhetoric.html'],
+            ['写', '写作工坊', 'writing.html'],
+            ['企', '电商风云人物', 'entrepreneurs.html'],
+            ['诗', '古诗词', 'discover.html?cat=classics'],
+            ['句', '优美词句', 'quotes.html']
+          ].map(([icon, title, href], index) => `
+            <a class="home-module-card" href="${href}">
+              <span>${String(index + 1).padStart(2, '0')}</span>
+              <i>${icon}</i>
+              <div><h3>${title}</h3><b>进入 →</b></div>
+            </a>
+          `).join('')}
+        </div>
+      </section>
+
+      <section class="home-block">
+        <div class="home-block-head">
+          <h2>快捷学习</h2>
+          <a href="favorites.html">我的学习中心 →</a>
+        </div>
+        <div class="home-quick-grid">
+          <a href="search.html?q=${encodeURIComponent('45°人生')}" class="home-quick-card">
+            <span>搜索</span><h3>45°人生</h3><b>打开搜索 →</b>
+          </a>
+          <a href="essay-bank.html?category=innovation" class="home-quick-card">
+            <span>题库</span><h3>科技创新</h3><b>打开题库 →</b>
+          </a>
+          <a href="favorites.html" class="home-quick-card">
+            <span>个人</span><h3>稍后再读</h3><b>进入我的 →</b>
+          </a>
+        </div>
+      </section>
+
+      <section class="home-block home-topic-block">
+        <div class="home-block-head">
+          <h2>推荐主题</h2>
+          <a href="essay-bank.html">作文题材库 →</a>
+        </div>
+        <div class="home-topic-grid">
+          ${[
+            ['亲情', 'essay-bank.html?category=family'],
+            ['友情', 'essay-bank.html?category=friendship'],
+            ['科技创新', 'essay-bank.html?category=innovation'],
+            ['家国时代', 'essay-bank.html?category=country'],
+            ['文化传承', 'essay-bank.html?category=culture'],
+            ['生态保护', 'essay-bank.html?category=ecology']
+          ].map(([title, href]) => `<a href="${href}"><h3>${title}</h3><b>进入 →</b></a>`).join('')}
+        </div>
+      </section>
     `;
 
     document.getElementById('homeQuoteNext').addEventListener('click', () => {
@@ -5185,14 +5258,12 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v41';
+      const cacheKey = 'wm_portal_bundle_v42';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-21');
+        const response = await fetch('portal-bundle.js?v=20261223-22');
         if (!response.ok) return;
-        const source = 'DecompressionStream' in window
-          ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
-          : await response.text();
+        const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
       } catch {
         // 预取失败不影响正常登录后的再次加载。
