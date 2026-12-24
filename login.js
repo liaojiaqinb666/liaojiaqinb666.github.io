@@ -7,7 +7,7 @@
   const errorNode = document.getElementById('loginError');
   const submit = document.getElementById('loginSubmit');
   const toggle = document.getElementById('passwordToggle');
-  const cacheKey = 'wm_portal_bundle_v44';
+  const cacheKey = 'wm_portal_bundle_v45';
 
   async function jsonRequest(url, options = {}) {
     if (window.WM_CLOUD && typeof window.WM_CLOUD.api === 'function') {
@@ -30,10 +30,22 @@
   async function preloadBundle() {
     try {
       if (sessionStorage.getItem(cacheKey)) return;
-      const response = await fetch('portal-bundle.js?v=20261223-24');
+      const response = await fetch('portal-bundle.js?v=20261223-25');
       if (!response.ok) return;
       const source = await response.text();
       sessionStorage.setItem(cacheKey, source);
+      if ('caches' in window) {
+        const cache = await caches.open('wm-portal-runtime');
+        const cacheUrl = new URL(`__cache__/${cacheKey}`, location.origin).href;
+        const keys = await cache.keys();
+        await Promise.all(
+          keys.filter((request) => request.url !== cacheUrl).map((request) => cache.delete(request))
+        );
+        await cache.put(
+          cacheUrl,
+          new Response(source, { headers: { 'Content-Type': 'application/javascript' } })
+        );
+      }
     } catch {
       // 预取失败时，登录后的页面仍会正常重新加载资料包。
     }

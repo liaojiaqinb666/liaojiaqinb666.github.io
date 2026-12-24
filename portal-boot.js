@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v44';
+  const CACHE_KEY = 'wm_portal_bundle_v45';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -89,17 +89,45 @@
       source = '';
     }
 
+    const persistentCacheName = 'wm-portal-runtime';
+    const persistentCacheUrl = new URL(`__cache__/${CACHE_KEY}`, location.origin).href;
+    if (!source && 'caches' in window) {
+      try {
+        const cache = await caches.open(persistentCacheName);
+        const cached = await cache.match(persistentCacheUrl);
+        if (cached) source = await cached.text();
+      } catch {
+        source = '';
+      }
+    }
+
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-24', {
+      const response = await fetch('portal-bundle.js?v=20261223-25', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
       source = await response.text();
       try {
-        // 资料包约 240KB，缓存压缩文本可让同一标签页内后续跳转几乎即时完成。
         sessionStorage.setItem(CACHE_KEY, source);
       } catch {
         // 存储空间不足时仍可正常执行。
+      }
+      if ('caches' in window) {
+        try {
+          const cache = await caches.open(persistentCacheName);
+          const oldKeys = await cache.keys();
+          await Promise.all(
+            oldKeys
+              .filter((request) => request.url !== persistentCacheUrl)
+              .map((request) => cache.delete(request))
+          );
+          await cache.put(
+            persistentCacheUrl,
+            new Response(source, { headers: { 'Content-Type': 'application/javascript' } })
+          );
+        } catch {
+          // 缓存增强失败不影响页面运行。
+        }
       }
     }
 
