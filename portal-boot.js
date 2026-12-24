@@ -1,19 +1,18 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v41';
+  const CACHE_KEY = 'wm_portal_bundle_v42';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
     { id: 'composition', order: '01', title: '作文题材与素材', accent: '#555', soft: '#f0f0f0', items: [['essay-bank.html', '题', '作文题总库', '']] },
     { id: 'exam', order: '02', title: '三加证书作文真题', accent: '#555', soft: '#f0f0f0', items: [['shenzhen-exam.html', '真', '真题总览', '']] },
-    { id: 'news', order: '03', title: '实时资讯', accent: '#555', soft: '#f0f0f0', items: [['hotspots.html', '讯', '实时资讯', '']] },
+    { id: 'news', order: '03', title: '实时资讯', direct: 'hotspots.html' },
     { id: 'rhetoric', order: '04', title: '独立修辞库', accent: '#555', soft: '#f0f0f0', items: [['rhetoric.html', '辞', '修辞总览', '']] },
-    { id: 'workshop', order: '05', title: '写作工坊与例文', accent: '#555', soft: '#f0f0f0', items: [['writing.html', '写', '例文总览', '']] },
+    { id: 'workshop', order: '05', title: '写作工坊与例文', accent: '#555', soft: '#f0f0f0', items: [['writing.html', '写', '例文总览', ''], ['guide.html', '导', '写作指导', '']] },
     { id: 'figures', order: '06', title: '电商风云人物', accent: '#555', soft: '#f0f0f0', items: [['entrepreneurs.html', '企', '人物总览', '']] },
     { id: 'classics', order: '07', title: '古诗词', accent: '#555', soft: '#f0f0f0', items: [['discover.html?cat=classics', '诗', '古诗词总览', '']] },
-    { id: 'quotes', order: '08', title: '优美词句', accent: '#555', soft: '#f0f0f0', items: [['quotes.html', '句', '词句总览', '']] },
-    { id: 'guide', order: '09', title: '写作指导', accent: '#555', soft: '#f0f0f0', items: [['guide.html', '导', '指导总览', '']] }
+    { id: 'quotes', order: '08', title: '优美词句', accent: '#555', soft: '#f0f0f0', items: [['quotes.html', '句', '词句总览', '']] }
   ];
 
   function paintShell() {
@@ -45,7 +44,13 @@
         </nav>
         <div class="side-library-head"><span>内容分类</span></div>
         <nav class="side-library">
-          ${directoryGroups.map((group) => `
+          ${directoryGroups.map((group) => group.direct ? `
+            <a class="side-library-trigger side-direct-group" href="${group.direct}">
+              <span class="directory-order">${group.order}</span>
+              <span class="directory-trigger-copy"><b>${group.title}</b></span>
+              <i aria-hidden="true">→</i>
+            </a>
+          ` : `
             <section class="side-library-group" data-directory-group="${group.id}">
               <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
                 <span class="directory-order">${group.order}</span>
@@ -86,7 +91,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-21', {
+      const response = await fetch('portal-bundle.js?v=20261223-22', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
