@@ -7392,6 +7392,8 @@ window.EXAMPLE_ESSAYS = [
     account: null,
     favorites: [],
     favoriteIds: new Set(),
+    collectionIds: new Set(),
+    myTab: 'read_later',
     updates: [],
     updatesAt: null,
     catalog: [],
@@ -7498,7 +7500,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -7754,6 +7756,17 @@ window.EXAMPLE_ESSAYS = [
       aria-pressed="${saved}">
       <span class="rl-star" aria-hidden="true">${saved ? '★' : '☆'}</span>
       <span class="rl-text">${saved ? '已加入稍后再读' : '稍后再读'}</span>
+    </button>`;
+  }
+
+  function collectionButton(itemId, extraClass = '') {
+    const saved = state.collectionIds.has(itemId);
+    return `<button class="collection-btn ${saved ? 'saved' : ''} ${extraClass}" type="button"
+      data-collection="${escapeHTML(itemId)}"
+      aria-label="${saved ? '取消个人收藏' : '加入个人收藏'}"
+      aria-pressed="${saved}">
+      <span aria-hidden="true">${saved ? '◆' : '◇'}</span>
+      <b>${saved ? '已收藏' : '个人收藏'}</b>
     </button>`;
   }
 
@@ -8745,22 +8758,19 @@ window.EXAMPLE_ESSAYS = [
 
   function topbarMarkup() {
     return `
+      <button class="top-mobile-menu" type="button" data-mobile-menu aria-label="打开导航">☰</button>
       <a class="topbar-brand" href="home.html" aria-label="返回首页">
         <span class="topbar-mark">文</span>
         <span>
           <strong>语文 × 电商跨学科语料库</strong>
-          <small>阅读 · 写作 · 人物 · AI</small>
         </span>
       </a>
       <button class="top-search-trigger" type="button" data-global-search aria-label="打开全库搜索">
         <i>⌕</i>
-        <span><b>搜索 ${(SEARCH_QUERY_UNIVERSE.length + (window.ESSAY_BANK?.total || 0)).toLocaleString('zh-CN')}+ 检索场景</b><small>科学家 · 企业家 · 修辞 · 6000作文题 · 时政</small></span>
+        <span><b>搜索全库 ${(SEARCH_QUERY_UNIVERSE.length + (window.ESSAY_BANK?.total || 0)).toLocaleString('zh-CN')}+ 内容</b></span>
         <kbd>/</kbd>
       </button>
       <div class="topbar-actions">
-        <a class="top-action" href="about.html" title="资料源与更新">
-          <b>源</b><span>资料源</span>
-        </a>
         <span class="top-account" title="当前登录账号"><i></i>${escapeHTML(state.account || '')}</span>
         <button class="top-action" id="logoutBtn" type="button" title="退出登录" aria-label="退出登录">退出</button>
       </div>
@@ -8769,53 +8779,118 @@ window.EXAMPLE_ESSAYS = [
 
   const DIRECTORY_GROUPS = [
     {
-      id: 'reading',
+      id: 'composition',
       order: '01',
-      title: '读写与真题',
-      accent: '#8d443d',
-      soft: '#f6eae7',
+      title: '作文题材与素材',
       items: [
-        { href: 'essay-bank.html', icon: '题', label: '6000篇作文题材库', caption: '12大主题、素材、提纲与范文' },
-        { href: 'shenzhen-exam.html', icon: '真', label: '深圳3+证书作文真题', caption: '最近6年真题与完整例文' },
-        { href: 'monthly.html', icon: '月', label: '每月热点作文素材', caption: '12个月归档与写作训练' },
-        { href: 'writing.html', icon: '写', label: '写作工坊与例文', caption: '写作方法、范文与例段' },
-        { href: 'rhetoric.html', icon: '辞', label: '独立修辞库', caption: '定义、例句、解释与例段' }
+        { href: 'essay-bank.html', icon: '题', label: '作文题总库' },
+        { href: 'essay-bank.html?category=family', icon: '亲', label: '亲情素材' },
+        { href: 'essay-bank.html?category=friendship', icon: '友', label: '友情素材' },
+        { href: 'essay-bank.html?q=科技', icon: '科', label: '科技人物素材' },
+        { href: 'essay-bank.html?q=AI', icon: '智', label: 'AI人物素材' },
+        { href: 'essay-bank.html?q=科学家', icon: '研', label: '科学家素材' }
       ]
     },
     {
-      id: 'literature',
+      id: 'exam',
       order: '02',
-      title: '文学与表达',
-      accent: '#826235',
-      soft: '#f7f0e4',
+      title: '三加证书作文真题',
       items: [
-        { href: 'quotes.html', icon: '句', label: '优美句子摘抄', caption: '原句、出处、主题与例段' },
-        { href: 'discover.html?cat=classics', icon: '典', label: '古典诗学与诗话', caption: '原典观点与古今转译' },
-        { href: 'guide.html', icon: '导', label: '议论文写作指导', caption: '审题、立意与论证训练' }
+        { href: 'shenzhen-exam.html', icon: '真', label: '真题总览' },
+        { href: 'shenzhen-exam.html?year=2025', icon: '25', label: '2025真题' },
+        { href: 'shenzhen-exam.html?year=2024', icon: '24', label: '2024真题' },
+        { href: 'shenzhen-exam.html?year=2023', icon: '23', label: '2023真题' },
+        { href: 'shenzhen-exam.html?year=2022', icon: '22', label: '2022真题' },
+        { href: 'shenzhen-exam.html?year=2021', icon: '21', label: '2021真题' }
       ]
     },
     {
-      id: 'people-business',
+      id: 'news',
       order: '03',
-      title: '人物与商业',
-      accent: '#4c6686',
-      soft: '#edf1f7',
+      title: '实时资讯',
       items: [
-        { href: 'people.html', icon: '人', label: '人物通讯', caption: '人物事迹、选择与写作角度' },
-        { href: 'entrepreneurs.html', icon: '企', label: '600位企业家', caption: '企业家档案与议论文素材' },
-        { href: 'discover.html?cat=ecommerce', icon: '商', label: '电商与品牌', caption: '消费、平台与品牌案例' }
+        { href: 'hotspots.html', icon: '讯', label: '实时资讯' },
+        { href: 'monthly.html', icon: '月', label: '本月热点素材' },
+        { href: 'monthly.html?archive=1', icon: '档', label: '往月素材归档' },
+        { href: 'hotspots.html?category=livelihood', icon: '民', label: '社会民生' },
+        { href: 'hotspots.html?category=politics', icon: '政', label: '时政要闻' },
+        { href: 'hotspots.html?category=economy', icon: '经', label: '经济发展' },
+        { href: 'hotspots.html?category=tech', icon: '科', label: '科技教育' },
+        { href: 'hotspots.html?category=culture', icon: '文', label: '文化体育' },
+        { href: 'hotspots.html?category=eco', icon: '法', label: '生态法治' },
+        { href: 'hotspots.html?category=world', icon: '国', label: '国际观察' }
       ]
     },
     {
-      id: 'technology',
+      id: 'rhetoric',
       order: '04',
-      title: '科技与资讯',
-      accent: '#3e7166',
-      soft: '#e8f2ef',
+      title: '独立修辞库',
       items: [
-        { href: 'discover.html?cat=tech', icon: '科', label: '科技公司与 AI', caption: '科学家、企业与技术议题' },
-        { href: 'hotspots.html', icon: '闻', label: '权威实时资讯', caption: '央视新闻、澎湃、中国新闻网' },
-        { href: 'discover.html?q=亲情', icon: '情', label: '亲情友情专题', caption: '亲情、友情与成长材料' }
+        { href: 'rhetoric.html', icon: '辞', label: '修辞总览' },
+        { href: 'rhetoric.html?group=%E5%BD%A2%E8%B1%A1%E7%B1%BB', icon: '形', label: '形象类' },
+        { href: 'rhetoric.html?group=%E7%BB%93%E6%9E%84%E7%B1%BB', icon: '构', label: '结构类' },
+        { href: 'rhetoric.html?group=%E8%AF%AD%E6%B0%94%E7%B1%BB', icon: '气', label: '语气类' },
+        { href: 'rhetoric.html?group=%E6%83%B3%E8%B1%A1%E7%B1%BB', icon: '想', label: '想象类' }
+      ]
+    },
+    {
+      id: 'workshop',
+      order: '05',
+      title: '写作工坊与例文',
+      items: [
+        { href: 'writing.html', icon: '写', label: '例文总览' },
+        { href: 'discover.html?cat=writing&q=%E8%AE%AE%E8%AE%BA', icon: '议', label: '议论文范例' },
+        { href: 'discover.html?cat=writing&q=%E8%AE%B0%E5%8F%99', icon: '记', label: '记叙文范例' },
+        { href: 'discover.html?cat=writing&q=%E6%97%B6%E8%AF%84', icon: '评', label: '时评范例' }
+      ]
+    },
+    {
+      id: 'figures',
+      order: '06',
+      title: '电商风云人物',
+      items: [
+        { href: 'entrepreneurs.html', icon: '企', label: '人物总览' },
+        { href: 'entrepreneurs.html?q=%E7%94%B5%E5%95%86', icon: '商', label: '电商人物' },
+        { href: 'entrepreneurs.html?q=%E4%B8%AD%E5%9B%BD', icon: '中', label: '中国企业家' },
+        { href: 'entrepreneurs.html?q=%E7%A7%91%E6%8A%80', icon: '科', label: '科技创业者' },
+        { href: 'entrepreneurs.html?q=%E5%85%A8%E7%90%83', icon: '球', label: '全球人物' }
+      ]
+    },
+    {
+      id: 'classics',
+      order: '07',
+      title: '古诗词',
+      items: [
+        { href: 'discover.html?cat=classics', icon: '诗', label: '古诗词总览' },
+        { href: 'discover.html?cat=classics&q=%E8%AF%97%E7%BB%8F', icon: '经', label: '先秦诗骚' },
+        { href: 'discover.html?cat=classics&q=%E5%94%90%E8%AF%97', icon: '唐', label: '唐诗' },
+        { href: 'discover.html?cat=classics&q=%E5%AE%8B%E8%AF%8D', icon: '宋', label: '宋词' },
+        { href: 'discover.html?cat=classics&q=%E8%AF%97%E8%AF%9D', icon: '话', label: '诗话文论' }
+      ]
+    },
+    {
+      id: 'quotes',
+      order: '08',
+      title: '优美词句',
+      items: [
+        { href: 'quotes.html', icon: '句', label: '词句总览' },
+        { href: 'discover.html?cat=quotes&q=%E4%BA%B2%E6%83%85', icon: '亲', label: '亲情' },
+        { href: 'discover.html?cat=quotes&q=%E5%8F%8B%E6%83%85', icon: '友', label: '友情' },
+        { href: 'discover.html?cat=quotes&q=%E6%88%90%E9%95%BF', icon: '长', label: '成长' },
+        { href: 'discover.html?cat=quotes&q=%E5%AE%B6%E5%9B%BD', icon: '国', label: '家国' }
+      ]
+    },
+    {
+      id: 'guide',
+      order: '09',
+      title: '写作指导',
+      items: [
+        { href: 'guide.html', icon: '导', label: '指导总览' },
+        { href: 'guide.html#guide-topic', icon: '审', label: '审题立意' },
+        { href: 'guide.html#guide-thinking', icon: '思', label: '思维展开' },
+        { href: 'guide.html#guide-material', icon: '材', label: '选材用材' },
+        { href: 'guide.html#guide-paragraph', icon: '段', label: '例段写作' },
+        { href: 'guide.html#guide-practice', icon: '练', label: '迁移训练' }
       ]
     }
   ];
@@ -8825,6 +8900,8 @@ window.EXAMPLE_ESSAYS = [
     const current = new URL(location.href);
     target.hash = '';
     current.hash = '';
+    if (PAGE === 'essayBankDetail' && target.pathname.endsWith('/essay-bank.html')) return true;
+    if (PAGE === 'entrepreneur' && target.pathname.endsWith('/entrepreneurs.html')) return true;
     return target.pathname === current.pathname && target.search === current.search;
   }
 
@@ -8864,73 +8941,57 @@ window.EXAMPLE_ESSAYS = [
   }
 
   function bottomNavMarkup() {
-    const links = [
-      { id: 'home', href: 'home.html', icon: '首', label: '首页' },
-      { id: 'discover', href: 'discover.html', icon: '发', label: '发现' },
-      { id: 'people', href: 'people.html', icon: '人', label: '人物' },
-      { id: 'writing', href: 'writing.html', icon: '写', label: '写作' },
-      { id: 'rhetoric', href: 'rhetoric.html', icon: '辞', label: '修辞' },
-      { id: 'favorites', href: 'favorites.html', icon: '藏', label: '我的' }
-    ];
-    const mainLinks = links.map((link) => `
-      <a href="${link.href}" class="${PAGE === link.id ? 'active' : ''}" ${PAGE === link.id ? 'aria-current="page"' : ''}>
-        <i>${link.icon}</i><span>${link.label}</span>
-      </a>
-    `).join('');
-    const quickLinks = links
-      .filter((link) => ['home', 'discover'].includes(link.id))
-      .map((link) => `
-        <a href="${link.href}" class="${PAGE === link.id ? 'active' : ''}" ${PAGE === link.id ? 'aria-current="page"' : ''}>
-          <i>${link.icon}</i><span>${link.label}</span>
-        </a>
-      `).join('');
-    const favoriteLink = links.find((link) => link.id === 'favorites');
     return `
       <div class="side-mobile-brand">
         <span class="topbar-mark">文</span>
         <div><b>文脉商声</b><small>语文学习资料库</small></div>
+        <button class="side-mobile-close" type="button" data-mobile-close aria-label="关闭导航">×</button>
       </div>
-      <div class="side-main-links side-mobile-main-links">${mainLinks}</div>
-      <div class="side-unified-nav">
-        <div class="side-quick-links">${quickLinks}</div>
-        <nav class="side-library" aria-label="素材目录">
-          <div class="side-library-head"><span>素材目录</span><small>DIRECTORY</small></div>
-          ${DIRECTORY_GROUPS.map((group) => {
-            const groupActive = group.items.some(directoryItemIsActive);
-            return `
-              <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}" style="--directory-accent:${group.accent};--directory-soft:${group.soft}">
-                <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
-                  <span class="directory-order">${group.order}</span>
-                  <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b><small>${group.items.length} 个独立页面</small></span>
-                  <i aria-hidden="true">⌄</i>
-                </button>
-                <div class="side-library-submenu" hidden>
-                  <div class="directory-popover-title">
-                    <span><i>${group.order}</i>${escapeHTML(group.title)}</span>
-                    <small>一级目录 · 选择二级目录进入页面</small>
-                  </div>
-                  ${group.items.map((item, itemIndex) => `
-                    <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)} · ${escapeHTML(item.caption)}">
-                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
-                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(item.caption)}</small></span>
-                      <em>进入 →</em>
-                    </a>
-                  `).join('')}
-                </div>
-              </section>
-            `;
-          }).join('')}
-        </nav>
-        <div class="side-favorite-link">
-          <a href="${favoriteLink.href}" class="${PAGE === favoriteLink.id ? 'active' : ''}" ${PAGE === favoriteLink.id ? 'aria-current="page"' : ''}>
-            <i>${favoriteLink.icon}</i><span>我的稍后再读</span><b data-favorite-count>${state.favorites.length}</b>
-          </a>
-        </div>
+      <nav class="left-main-nav" aria-label="主要导航">
+        <a href="home.html" class="${PAGE === 'home' ? 'active' : ''}" ${PAGE === 'home' ? 'aria-current="page"' : ''}>
+          <i>首</i><span>首页</span><em>→</em>
+        </a>
+        <a href="search.html" class="${PAGE === 'search' ? 'active' : ''}" ${PAGE === 'search' ? 'aria-current="page"' : ''}>
+          <i>搜</i><span>全库搜索</span><em>→</em>
+        </a>
+      </nav>
+      <div class="side-library-head"><span>内容分类</span></div>
+      <nav class="side-library" aria-label="内容分类">
+        ${DIRECTORY_GROUPS.map((group) => {
+          const groupActive = group.items.some(directoryItemIsActive);
+          return `
+            <section class="side-library-group ${groupActive ? 'has-active' : ''}" data-directory-group="${group.id}">
+              <button class="side-library-trigger" type="button" data-directory-toggle="${group.id}" aria-expanded="false">
+                <span class="directory-order">${group.order}</span>
+                <span class="directory-trigger-copy"><b>${escapeHTML(group.title)}</b></span>
+                <i aria-hidden="true">⌄</i>
+              </button>
+              <div class="side-library-submenu" hidden>
+                <div class="directory-popover-title"><span>${escapeHTML(group.title)}</span></div>
+                ${group.items.map((item, itemIndex) => `
+                  <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)}">
+                    <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
+                    <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b></span>
+                    <em>→</em>
+                  </a>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        }).join('')}
+      </nav>
+      <div class="left-personal-nav">
+        <a href="favorites.html" class="${PAGE === 'favorites' ? 'active' : ''}" ${PAGE === 'favorites' ? 'aria-current="page"' : ''}>
+          <i>我</i><span>我的</span><b data-favorite-count>${state.favoriteIds.size}</b>
+        </a>
+        <a href="about.html" class="left-aux-link ${PAGE === 'about' ? 'active' : ''}">
+          <i>源</i><span>资源资料源与使用说明</span>
+        </a>
       </div>
       <div class="side-extras">
         <div class="side-account-card">
           <div><i></i><span>${escapeHTML(state.account || '')}</span></div>
-          <a href="favorites.html"><b data-favorite-count>${state.favorites.length}</b> 条收藏</a>
+          <a href="favorites.html">学习中心</a>
         </div>
       </div>
     `;
@@ -8940,6 +9001,7 @@ window.EXAMPLE_ESSAYS = [
     const topbar = document.getElementById('topbar');
     const bottomNav = document.getElementById('bottomNav');
     state.directoryOpen = '';
+    document.body.classList.remove('mobile-nav-open');
     if (topbar) topbar.innerHTML = topbarMarkup();
     if (bottomNav) bottomNav.innerHTML = bottomNavMarkup();
     document.getElementById('logoutBtn')?.addEventListener('click', async () => {
@@ -8949,7 +9011,21 @@ window.EXAMPLE_ESSAYS = [
     });
   }
 
-  async function toggleFavorite(itemId) {
+  function syncFavoriteState(entries) {
+    state.favorites = Array.isArray(entries) ? entries : [];
+    state.favoriteIds = new Set(
+      state.favorites
+        .filter((entry) => (entry.kind || 'read_later') === 'read_later')
+        .map((entry) => entry.id)
+    );
+    state.collectionIds = new Set(
+      state.favorites
+        .filter((entry) => entry.kind === 'collection')
+        .map((entry) => entry.id)
+    );
+  }
+
+  async function toggleFavorite(itemId, kind = 'read_later') {
     const item = state.catalogMap.get(itemId);
     const entrepreneur = itemId.startsWith('entrepreneur-')
       ? state.entrepreneurMap.get(itemId.slice('entrepreneur-'.length))
@@ -8958,22 +9034,41 @@ window.EXAMPLE_ESSAYS = [
       ? window.ESSAY_BANK?.get(itemId.slice('essay-bank:'.length))
       : null;
     if (!item && !entrepreneur && !essayBankItem) return;
-    const saved = state.favoriteIds.has(itemId);
+    const sourceIds = kind === 'collection' ? state.collectionIds : state.favoriteIds;
+    const saved = sourceIds.has(itemId);
     const method = saved ? 'DELETE' : 'POST';
     const result = await api('/api/favorites', {
       method,
-      body: JSON.stringify({ itemId, action: saved ? 'remove' : 'add' })
+      body: JSON.stringify({ itemId, kind, action: saved ? 'remove' : 'add' })
     });
     if (!result.response.ok || !result.data?.ok) {
       if (result.response.status === 401) location.replace('/');
-      else showToast(result.data?.message || '稍后再读同步失败');
+      else showToast(result.data?.message || '个人学习资料同步失败');
       return;
     }
-    state.favorites = result.data.favorites || [];
-    state.favoriteIds = new Set(state.favorites.map((entry) => entry.id));
+    syncFavoriteState(result.data.favorites || []);
     updateFavoriteButtons();
-    showToast(saved ? '已移出你的稍后再读夹' : '已加入你的专属稍后再读');
+    showToast(
+      kind === 'collection'
+        ? (saved ? '已取消个人收藏' : '已加入个人收藏')
+        : (saved ? '已移出稍后再读' : '已加入稍后再读')
+    );
     if (PAGE === 'favorites') renderCurrentPage();
+  }
+
+  async function recordRecent(itemId) {
+    if (!itemId || !state.account) return;
+    const existing = state.favorites.find(
+      (entry) => entry.id === itemId && entry.kind === 'recent'
+    );
+    if (existing && Date.now() - new Date(existing.savedAt || 0).getTime() < 10 * 60 * 1000) return;
+    const result = await api('/api/favorites', {
+      method: 'POST',
+      body: JSON.stringify({ itemId, kind: 'recent', action: 'add' })
+    });
+    if (result.response.ok && result.data?.ok) {
+      syncFavoriteState(result.data.favorites || []);
+    }
   }
 
   function updateFavoriteButtons() {
@@ -8994,13 +9089,42 @@ window.EXAMPLE_ESSAYS = [
       button.classList.toggle('saved', saved);
       button.textContent = saved ? '★ 已加入稍后再读' : '☆ 加入稍后再读';
     });
+    document.querySelectorAll('[data-collection]').forEach((button) => {
+      const saved = state.collectionIds.has(button.dataset.collection);
+      button.classList.toggle('saved', saved);
+      button.setAttribute('aria-pressed', String(saved));
+      button.setAttribute('aria-label', saved ? '取消个人收藏' : '加入个人收藏');
+      const mark = button.querySelector('span');
+      const text = button.querySelector('b');
+      if (mark) mark.textContent = saved ? '◆' : '◇';
+      if (text) text.textContent = saved ? '已收藏' : '个人收藏';
+    });
     document.querySelectorAll('[data-favorite-count]').forEach((node) => {
-      node.textContent = state.favorites.length;
+      node.textContent = state.favoriteIds.size;
     });
   }
 
   function bindGlobalFavoriteClicks() {
     document.addEventListener('click', (event) => {
+      const mobileMenu = event.target.closest('[data-mobile-menu]');
+      if (mobileMenu) {
+        event.preventDefault();
+        document.body.classList.toggle('mobile-nav-open');
+        return;
+      }
+      const mobileClose = event.target.closest('[data-mobile-close]');
+      if (mobileClose) {
+        event.preventDefault();
+        document.body.classList.remove('mobile-nav-open');
+        return;
+      }
+      if (
+        document.body.classList.contains('mobile-nav-open') &&
+        !event.target.closest('.bottom-nav') &&
+        !event.target.closest('[data-mobile-menu]')
+      ) {
+        document.body.classList.remove('mobile-nav-open');
+      }
       const directoryToggle = event.target.closest('[data-directory-toggle]');
       if (directoryToggle) {
         event.preventDefault();
@@ -9026,6 +9150,12 @@ window.EXAMPLE_ESSAYS = [
       const detailFav = event.target.closest('[data-detail-favorite]');
       if (detailFav) {
         toggleFavorite(detailFav.dataset.detailFavorite);
+        return;
+      }
+      const collection = event.target.closest('[data-collection]');
+      if (collection) {
+        event.stopPropagation();
+        toggleFavorite(collection.dataset.collection, 'collection');
         return;
       }
       if (event.target.closest('[data-no-open]')) return;
@@ -9094,7 +9224,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9102,7 +9232,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9617,7 +9747,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-20', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-21', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -9697,28 +9827,16 @@ window.EXAMPLE_ESSAYS = [
       day: 'numeric',
       weekday: 'short'
     }).format(new Date());
-    const homeChannels = [
-      { label: '人物', href: 'people.html' },
-      { label: '企业与科技', href: 'entrepreneurs.html' },
-      { label: 'AI 前沿', href: 'search.html?q=AI' },
-      { label: '时政热点', href: 'hotspots.html' },
-      { label: '写作范文', href: 'writing.html' },
-      { label: '修辞表达', href: 'rhetoric.html' }
-    ];
-
     app.innerHTML = `
+      <div class="home-stage-grid">
       <section class="home-editorial" aria-labelledby="homeEditorialTitle">
         <header class="home-editorial-head">
           <div class="home-editorial-title">
-            <span>DAILY PICKS · ${escapeHTML(dateLabel)}</span>
+            <span>${escapeHTML(dateLabel)}</span>
             <h1 id="homeEditorialTitle">今日精选</h1>
-            <p>人物、商业、AI、科技、时政、范文、古典与修辞，每日从资料库中重新编排。</p>
           </div>
           <div class="home-editorial-tools">
-            <nav class="home-editorial-channels" aria-label="今日精选内容分类">
-              ${homeChannels.map((channel) => `<a href="${channel.href}">${escapeHTML(channel.label)}</a>`).join('')}
-            </nav>
-            <a class="home-editorial-all" href="discover.html">发现全部内容 <b>→</b></a>
+            <a class="home-editorial-all" href="discover.html">全部内容 <b>→</b></a>
           </div>
         </header>
 
@@ -9736,7 +9854,6 @@ window.EXAMPLE_ESSAYS = [
 
         <div class="home-editorial-list-head">
           <span>今日阅读清单</span>
-          <small>${homeFeaturedCards.length} 篇不同主题 · 点击即可进入详情</small>
         </div>
         <div class="home-editorial-grid feature-grid">
           ${homeFeaturedCards.map(({ item, label }, index) => featureCard(item, label, index)).join('')}
@@ -9747,21 +9864,14 @@ window.EXAMPLE_ESSAYS = [
         <section class="home-monthly-feature" aria-labelledby="homeMonthlyTitle">
           <div class="home-monthly-copy">
             <div class="home-monthly-eyebrow">
-              <span>MONTHLY WRITING · ${escapeHTML(activeMonth.label)}</span>
-              <i>本月专题</i>
+              <span>${escapeHTML(activeMonth.label)}</span>
             </div>
             <h1 id="homeMonthlyTitle">${escapeHTML(activeMonth.title)}</h1>
-            <p>${escapeHTML(activeMonth.note)}</p>
             <div class="home-monthly-actions">
               <a class="home-monthly-primary" href="monthly.html?month=${encodeURIComponent(activeMonth.month)}">
                 进入本月热点库 <b>→</b>
               </a>
               ${archiveMonth ? `<a href="monthly.html?month=${encodeURIComponent(archiveMonth.month)}">翻阅往月素材</a>` : ''}
-            </div>
-            <div class="home-monthly-stats">
-              <span><b>${activeItems.length}</b>本月写作素材</span>
-              <span><b>12</b>个月完整归档</span>
-              <span><b>每则</b>例段与作文题</span>
             </div>
           </div>
           <div class="home-monthly-preview" aria-label="本月热点预览">
@@ -9781,6 +9891,7 @@ window.EXAMPLE_ESSAYS = [
           </div>
         </section>
       ` : ''}
+      </div>
 
       ${examSample ? `
         <section class="home-exam-feature">
@@ -10445,10 +10556,10 @@ window.EXAMPLE_ESSAYS = [
     }
 
     app.innerHTML = `
-      <div class="section-head">
-        <div><h2>优美句子摘抄</h2><p>原句、出处、适用主题与直接例段一并呈现，共 ${state.quotes.length} 条</p></div>
-        <a href="discover.html?cat=quotes">句子索引 →</a>
-      </div>
+      <header class="people-hero quote-bank-hero">
+        <div><h1>优美词句</h1></div>
+        <div class="people-hero-badge">${state.quotes.length} 条<br>词句摘抄</div>
+      </header>
       <section class="quote-intro-card">
         <div><b>01 读原句</b><span>先圈出反复出现的关键词与意象</span></div>
         <div><b>02 看例段</b><span>直接学习这句话怎样进入完整论证</span></div>
@@ -10534,82 +10645,113 @@ window.EXAMPLE_ESSAYS = [
 
   function renderFavorites() {
     const app = document.getElementById('app');
-    const favorites = state.favorites
-      .map((entry) => {
-        const catalogItem = state.catalogMap.get(entry.id);
-        if (catalogItem) {
+    const resolveEntry = (entry) => {
+      const catalogItem = state.catalogMap.get(entry.id);
+      if (catalogItem) {
+        return {
+          ...entry,
+          item: catalogItem,
+          href: catalogItem.type === 'exam-essay'
+            ? `shenzhen-exam.html?year=${encodeURIComponent(catalogItem.examYear)}`
+            : `detail.html?id=${encodeURIComponent(catalogItem.id)}`
+        };
+      }
+      if (entry.id.startsWith('entrepreneur-')) {
+        const entrepreneur = state.entrepreneurMap.get(entry.id.slice('entrepreneur-'.length));
+        if (entrepreneur) {
           return {
             ...entry,
-            item: catalogItem,
-            href: catalogItem.type === 'exam-essay'
-              ? `shenzhen-exam.html?year=${encodeURIComponent(catalogItem.examYear)}`
-              : `detail.html?id=${encodeURIComponent(catalogItem.id)}`
+            href: `entrepreneur.html?id=${encodeURIComponent(entrepreneur.id)}`,
+            item: {
+              id: entry.id,
+              type: 'entrepreneur',
+              title: entrepreneur.name,
+              summary: `${entrepreneur.field || '企业家'} · ${entrepreneur.country || '公开资料'}`,
+              categories: ['people'],
+              cover: { glyph: '企', accent: '#252a2e', soft: '#eef0f1' }
+            }
           };
         }
-        if (entry.id.startsWith('entrepreneur-')) {
-          const entrepreneur = state.entrepreneurMap.get(entry.id.slice('entrepreneur-'.length));
-          if (entrepreneur) {
-            return {
-              ...entry,
-              href: `entrepreneur.html?id=${encodeURIComponent(entrepreneur.id)}`,
-              item: {
-                id: entry.id,
-                type: 'entrepreneur',
-                title: entrepreneur.name,
-                summary: `${entrepreneur.field || '企业家'} · ${entrepreneur.country || '公开资料'} · 高中议论文人物素材`,
-                categories: ['people'],
-                cover: { glyph: '企', accent: '#17191b', soft: '#eef0f1' }
+      }
+      if (entry.id.startsWith('essay-bank:')) {
+        const bankItem = window.ESSAY_BANK?.get(entry.id.slice('essay-bank:'.length));
+        if (bankItem) {
+          const category = essayBankCategory(bankItem.categoryId);
+          return {
+            ...entry,
+            href: `essay-bank-detail.html?id=${encodeURIComponent(bankItem.id)}`,
+            item: {
+              id: entry.id,
+              essayBankId: bankItem.id,
+              type: 'essay-bank',
+              title: bankItem.shortTitle,
+              summary: bankItem.brief,
+              categories: ['writing'],
+              cover: {
+                glyph: category?.glyph || '题',
+                accent: category?.accent || '#4f5e68',
+                soft: category?.soft || '#eef1f3'
               }
-            };
-          }
+            }
+          };
         }
-        if (entry.id.startsWith('essay-bank:')) {
-          const bankItem = window.ESSAY_BANK?.get(entry.id.slice('essay-bank:'.length));
-          if (bankItem) {
-            const category = essayBankCategory(bankItem.categoryId);
-            return {
-              ...entry,
-              href: `essay-bank-detail.html?id=${encodeURIComponent(bankItem.id)}`,
-              item: {
-                id: entry.id,
-                essayBankId: bankItem.id,
-                type: 'essay-bank',
-                title: bankItem.shortTitle,
-                summary: bankItem.brief,
-                categories: ['writing'],
-                cover: {
-                  glyph: category?.glyph || '题',
-                  accent: category?.accent || '#4f5e68',
-                  soft: category?.soft || '#eef1f3'
-                }
-              }
-            };
-          }
-        }
-        return { ...entry, item: null, href: '' };
+      }
+      return null;
+    };
+    const resolved = state.favorites
+      .map((entry) => {
+        const resolvedEntry = resolveEntry(entry);
+        return resolvedEntry
+          ? { ...resolvedEntry, kind: entry.kind || 'read_later' }
+          : null;
       })
-      .filter((entry) => entry.item);
+      .filter(Boolean);
+    const tabs = [
+      { id: 'read_later', label: '稍后再读', icon: '⏱' },
+      { id: 'collection', label: '个人收藏', icon: '◆' },
+      { id: 'recent', label: '最近阅读', icon: '◷' }
+    ];
+    const counts = new Map(tabs.map((tab) => [tab.id, resolved.filter((entry) => entry.kind === tab.id).length]));
+    if (!tabs.some((tab) => tab.id === state.myTab)) state.myTab = 'read_later';
+    const activeEntries = resolved.filter((entry) => entry.kind === state.myTab);
+    const activeTab = tabs.find((tab) => tab.id === state.myTab);
     app.innerHTML = `
-      <section class="my-space-head">
+      <section class="my-center-head">
         <div class="my-identity">
           <span class="my-avatar">${escapeHTML((state.account || '学').slice(-2))}</span>
-          <div><small>MY LIBRARY</small><h1>我的</h1><p>${escapeHTML(state.account || '')}</p></div>
+          <div>
+            <span>MY LEARNING</span>
+            <h1>我的学习中心</h1>
+            <p>账号：${escapeHTML(state.account || '')}</p>
+          </div>
         </div>
-        <div class="my-count"><strong data-favorite-count>${favorites.length}</strong><span>稍后再读</span></div>
+        <div class="my-overview-grid">
+          ${tabs.map((tab) => `
+            <button class="${tab.id === state.myTab ? 'active' : ''}" type="button" data-my-tab="${tab.id}">
+              <i>${tab.icon}</i>
+              <strong>${counts.get(tab.id) || 0}</strong>
+              <span>${tab.label}</span>
+            </button>
+          `).join('')}
+        </div>
       </section>
-      <section class="my-quick-grid">
-        <a href="shenzhen-exam.html"><b>3+证书作文真题</b><span>最近6年 · 拆解与例文</span></a>
-        <a href="monthly.html"><b>每月热点素材</b><span>12个月归档</span></a>
-        <a href="discover.html"><b>发现资料</b><span>人物 · 科技 · 写作</span></a>
-      </section>
+      <nav class="my-center-tabs" aria-label="个人学习分类">
+        ${tabs.map((tab, index) => `
+          <button class="${tab.id === state.myTab ? 'active' : ''}" type="button" data-my-tab="${tab.id}">
+            <small>${String(index + 1).padStart(2, '0')}</small>
+            <b>${tab.label}</b>
+            <span>${counts.get(tab.id) || 0}</span>
+          </button>
+        `).join('')}
+      </nav>
       <div class="my-list-head">
-        <h2>稍后再读</h2>
-        <span>${favorites.length} 条</span>
+        <h2>${activeTab.label}</h2>
+        <span>${activeEntries.length} 条</span>
       </div>
-      ${favorites.length ? `
+      ${activeEntries.length ? `
         <section class="my-favorites-list">
-          ${favorites.map(({ item, href }, index) => `
-            <article class="my-favorite-card tone-${cardTone(item)}">
+          ${activeEntries.map(({ item, href, kind }, index) => `
+            <article class="my-favorite-card personal-entry tone-${cardTone(item)}">
               <div class="my-favorite-art" style="${coverVars(item.cover)}" data-href="${escapeHTML(href)}">
                 <img src="${illustrationFor(item)}" alt="" loading="lazy" decoding="async">
                 <span>${escapeHTML(item.cover?.glyph || '文')}</span>
@@ -10621,7 +10763,8 @@ window.EXAMPLE_ESSAYS = [
                 <div class="favorite-example"><b>直接例段</b><span>${escapeHTML(shortenText(favoriteExample(item), 150))}</span></div>
               </div>
               <div class="my-favorite-side">
-                ${readLaterButton(item.id)}
+                ${kind === 'collection' ? collectionButton(item.id) : readLaterButton(item.id)}
+                ${kind !== 'collection' && kind !== 'read_later' ? collectionButton(item.id) : ''}
                 <a href="${escapeHTML(href)}">打开 →</a>
               </div>
             </article>
@@ -10629,12 +10772,19 @@ window.EXAMPLE_ESSAYS = [
         </section>
       ` : `
         <section class="my-empty">
-          <span>☆</span>
-          <h2>还没有收藏</h2>
-          <div><a href="discover.html">发现资料</a><a href="shenzhen-exam.html">看作文真题</a></div>
+          <span>${activeTab.icon}</span>
+          <h2>暂无${activeTab.label}</h2>
+          <div><a href="essay-bank.html">作文题材库</a><a href="search.html">全库搜索</a></div>
         </section>
       `}
     `;
+    app.querySelectorAll('[data-my-tab]').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.myTab = button.dataset.myTab;
+        renderFavorites();
+        updateFavoriteButtons();
+      });
+    });
     bindOpenClicks();
   }
 
@@ -10779,6 +10929,7 @@ window.EXAMPLE_ESSAYS = [
             <p>${escapeHTML(subtitle || '')}</p>
             <div class="detail-cover-actions">
               <button class="${saved ? 'saved' : ''}" type="button" data-detail-favorite="${escapeHTML(item.id)}">${saved ? '★ 已加入稍后再读' : '☆ 加入稍后再读'}</button>
+              ${collectionButton(item.id)}
               <a class="top-action" href="discover.html" style="color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)">返回资料库</a>
             </div>
           </div>
@@ -10877,6 +11028,7 @@ window.EXAMPLE_ESSAYS = [
         </div>
       </article>
     `;
+    recordRecent(item.id);
   }
 
   function entrepreneurIllustration(entrepreneur) {
@@ -11041,6 +11193,7 @@ window.EXAMPLE_ESSAYS = [
 
   function renderEntrepreneurs() {
     const app = document.getElementById('app');
+    state.entrepreneurQuery = new URLSearchParams(location.search).get('q') || '';
     const fields = [...new Set(state.entrepreneurs.map((entry) => entry.field).filter(Boolean))];
     app.innerHTML = `
       <section class="people-hero entrepreneur-hero">
@@ -11063,12 +11216,19 @@ window.EXAMPLE_ESSAYS = [
     `;
     const renderGrid = () => {
       let items = state.entrepreneurs;
+      if (state.entrepreneurQuery) {
+        items = items
+          .map((entry) => ({ entry, score: entrepreneurScore(entry, state.entrepreneurQuery) }))
+          .filter(({ score }) => score > 0)
+          .sort((left, right) => right.score - left.score)
+          .map(({ entry }) => entry);
+      }
       if (state.entrepreneurField !== 'all') {
         items = items.filter((entry) => entry.field === state.entrepreneurField);
       }
       const shown = items.slice(0, state.entrepreneurVisible);
       document.getElementById('entrepreneurCount').textContent =
-        `${state.entrepreneurField === 'all' ? '全部企业家' : state.entrepreneurField} · ${items.length} 位`;
+        `${state.entrepreneurQuery ? `“${state.entrepreneurQuery}”` : (state.entrepreneurField === 'all' ? '全部企业家' : state.entrepreneurField)} · ${items.length} 位`;
       document.getElementById('entrepreneurGrid').innerHTML = shown.length
         ? shown.map(entrepreneurCard).join('')
         : '<div class="empty-box" style="grid-column:1/-1"><i>空</i><h3>没有匹配的企业家档案</h3><p>可以尝试“创新”“责任”“零售”“女性”“科技”等主题词。</p></div>';
@@ -11112,6 +11272,7 @@ window.EXAMPLE_ESSAYS = [
             <p>${escapeHTML(profile.country)} · ${escapeHTML(profile.birth)} · 高中议论文人物档案</p>
             <div class="detail-cover-actions">
               <button class="${saved ? 'saved' : ''}" type="button" data-detail-favorite="${favoriteId}">${saved ? '★ 已加入稍后再读' : '☆ 加入稍后再读'}</button>
+              ${collectionButton(favoriteId)}
               <a class="top-action" href="entrepreneurs.html" style="color:#fff;border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.09)">返回 600 人素材库</a>
             </div>
           </div>
@@ -11185,6 +11346,7 @@ window.EXAMPLE_ESSAYS = [
         </div>
       </article>
     `;
+    recordRecent(favoriteId);
   }
 
   const LIVE_NEWS_FEEDS = [
@@ -11560,7 +11722,8 @@ window.EXAMPLE_ESSAYS = [
     const params = new URLSearchParams(location.search);
     const thisMonth = currentMonthKey();
     const requested = params.get('month') || thisMonth;
-    const selectedIndex = Math.max(0, months.findIndex((month) => month.month === requested));
+    const archiveIndex = params.get('archive') === '1' && months.length > 1 ? 1 : 0;
+    const selectedIndex = Math.max(archiveIndex, months.findIndex((month) => month.month === requested));
     const selected = months[selectedIndex] || months[0];
     document.title = `${selected.title}｜每月热点作文素材`;
     app.innerHTML = `
@@ -11995,6 +12158,7 @@ window.EXAMPLE_ESSAYS = [
             </div>
             <div class="essay-bank-detail-actions">
               ${readLaterButton(favoriteId)}
+              ${collectionButton(favoriteId)}
               <button type="button" id="copyEssayBankText">复制完整范文</button>
             </div>
           </div>
@@ -12095,12 +12259,17 @@ window.EXAMPLE_ESSAYS = [
         showToast('复制失败，请手动选择正文');
       }
     });
+    recordRecent(favoriteId);
     updateFavoriteButtons();
   }
 
   function renderHotspots() {
     const app = document.getElementById('app');
     const hotspots = state.catalog.filter((item) => item.type === 'hotspot');
+    const requestedCategory = new URLSearchParams(location.search).get('category');
+    state.liveNewsCategory = LIVE_NEWS_CATEGORIES.some((category) => category.id === requestedCategory)
+      ? requestedCategory
+      : 'all';
     document.title = '每日时政热点素材库｜实时公开资讯与高中议论文写作';
     app.innerHTML = `
       <section class="people-hero hotspot-hero">
@@ -12374,8 +12543,7 @@ window.EXAMPLE_ESSAYS = [
         return;
       }
       if (response.ok && data?.ok) {
-        state.favorites = data.favorites || [];
-        state.favoriteIds = new Set(state.favorites.map((entry) => entry.id));
+        syncFavoriteState(data.favorites || []);
         updateFavoriteButtons();
         if (PAGE === 'favorites') renderCurrentPage();
       }
@@ -12401,10 +12569,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v40';
+      const cacheKey = 'wm_portal_bundle_v41';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle-data.js?v=20261223-20');
+        const response = await fetch('portal-bundle-data.js?v=20261223-21');
         if (!response.ok) return;
         const source = 'DecompressionStream' in window
           ? await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).text()
