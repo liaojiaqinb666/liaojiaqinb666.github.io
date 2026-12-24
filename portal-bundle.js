@@ -8312,11 +8312,15 @@ window.EXAMPLE_ESSAYS = [
                   <i aria-hidden="true">⌄</i>
                 </button>
                 <div class="side-library-submenu" hidden>
+                  <div class="directory-popover-title">
+                    <span><i>${group.order}</i>${escapeHTML(group.title)}</span>
+                    <small>一级目录 · 选择二级目录进入页面</small>
+                  </div>
                   ${group.items.map((item, itemIndex) => `
                     <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)} · ${escapeHTML(item.caption)}">
-                      <span class="directory-level">${group.order}.${itemIndex + 1}</span>
-                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b></span>
-                      <em>→</em>
+                      <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
+                      <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b><small>${escapeHTML(item.caption)}</small></span>
+                      <em>进入 →</em>
                     </a>
                   `).join('')}
                 </div>
