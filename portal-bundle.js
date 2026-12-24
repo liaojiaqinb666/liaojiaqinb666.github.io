@@ -7206,9 +7206,16 @@ window.EXAMPLE_ESSAYS = [
           const id = `essay-${category.id}-${String(subthemeIndex + 1).padStart(2, '0')}-${angle.id}-${style.id}`;
           const motif = category.motifs[(subthemeIndex + angleIndex + styleIndex) % category.motifs.length];
           const quote = category.quotes[(subthemeIndex + angleIndex + styleIndex) % category.quotes.length];
-          const shortTitle = `${subtheme}：${angle.title}`;
+          const titleFactories = {
+            standard: () => `${subtheme}：从${angle.focus}看真切的选择`,
+            relation: () => `${subtheme}的两难：${angle.label}如何兼顾`,
+            commentary: () => `${subtheme}，今天怎样回应“${angle.label}”`,
+            prose: () => `${subtheme}里的光：${angle.focus}`,
+            task: () => `在${subtheme}中完成一次${angle.label}论证`
+          };
+          const shortTitle = (titleFactories[style.id] || titleFactories.standard)();
           const title = `${shortTitle}｜${style.title}`;
-          const prompt = `阅读下面的材料，根据要求写作。有人从“${subtheme}”出发，认为${category.core}也有人提醒：${angle.question}请结合材料与现实生活，${style.task}。文中不得套作，不得抄袭，不少于800字。`;
+          const prompt = `围绕“${subtheme}”展开思考。有人关注${angle.focus}，认为${category.core}也有人追问：${angle.question}请结合你的生活经验、人物观察与现实判断，${style.task}。不要套作，不得抄袭，不少于800字。`;
           const keywords = [...new Set([
             subtheme,
             category.label,
@@ -7236,7 +7243,7 @@ window.EXAMPLE_ESSAYS = [
             quoteText: quote[0],
             quoteSource: quote[1],
             keywords,
-            brief: `围绕“${subtheme}”追问${angle.focus}，提供原创素材、审题提纲与800字以上${style.label}。`,
+            brief: `以“${subtheme}”为思考切口，围绕${angle.focus}辨析不同选择，配套提纲与800字以上${style.label}。`,
             searchText: normalizeText([
               title,
               subtheme,
@@ -7257,7 +7264,7 @@ window.EXAMPLE_ESSAYS = [
     const category = CATEGORY_DEFS[item.categoryIndex];
     const angle = ANGLES[item.angleIndex];
     const style = STYLES[item.styleIndex];
-    return `材料以“${item.subtheme}”为观察切口，可从一个具体画面进入：${item.motif}。画面背后连接着一个更大的问题：${angle.question}${category.core}${category.conflict}本题不能只重复“重要”“有意义”等结论，而应写清个人感受、现实条件、可能代价与解决路径，在${angle.focus}中形成有根据的判断。`;
+    return `真正的思考往往从一个人、一个瞬间或一次选择开始：${item.motif}。沿着“${item.subtheme}”继续追问：${angle.question}${category.core}${category.conflict}写作时不必把“材料”放在最前面，而应先写出人物在处境中的判断：他为什么这样选择，得到了什么，又是否忽视了另一面。把事实转化为自己的观点，再用具体行动与代价支撑，${angle.focus}才会显得可信。`;
   }
 
   function buildOutline(item) {
@@ -7419,12 +7426,15 @@ window.EXAMPLE_ESSAYS = [
     liveNewsAt: null,
     liveNewsError: '',
     liveNewsCategory: 'all',
+    liveNewsHot: [],
     essayBankCategory: 'all',
     essayBankSubtheme: 'all',
     essayBankAngle: 'all',
     essayBankStyle: 'all',
     essayBankQuery: '',
     essayBankVisible: 48,
+    poetryVisible: 48,
+    poetrySection: '',
     showSupportCards: false,
     directoryOpen: '',
     toastTimer: null
@@ -7447,7 +7457,8 @@ window.EXAMPLE_ESSAYS = [
     monthly: { title: '每月热点作文素材' },
     shenzhenExam: { title: '深圳3+证书作文真题' },
     essayBank: { title: '6000篇作文题材库' },
-    essayBankDetail: { title: '作文题材详情' }
+    essayBankDetail: { title: '作文题材详情' },
+    poetry: { title: '古诗词' }
   };
 
   let routeProgress = null;
@@ -7500,7 +7511,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -8807,7 +8818,7 @@ window.EXAMPLE_ESSAYS = [
     {
       id: 'news',
       order: '03',
-      title: '实时资讯',
+      title: '实时资讯与本周热榜',
       direct: 'hotspots.html'
     },
     {
@@ -8855,11 +8866,11 @@ window.EXAMPLE_ESSAYS = [
       order: '07',
       title: '古诗词',
       items: [
-        { href: 'discover.html?cat=classics', icon: '诗', label: '古诗词总览' },
-        { href: 'discover.html?cat=classics&q=%E8%AF%97%E7%BB%8F', icon: '经', label: '先秦诗骚' },
-        { href: 'discover.html?cat=classics&q=%E5%94%90%E8%AF%97', icon: '唐', label: '唐诗' },
-        { href: 'discover.html?cat=classics&q=%E5%AE%8B%E8%AF%8D', icon: '宋', label: '宋词' },
-        { href: 'discover.html?cat=classics&q=%E8%AF%97%E8%AF%9D', icon: '话', label: '诗话文论' }
+        { href: 'poetry.html', icon: '诗', label: '古诗词总览' },
+        { href: 'poetry.html?section=preqin', icon: '经', label: '先秦诗骚' },
+        { href: 'poetry.html?section=tang', icon: '唐', label: '唐诗' },
+        { href: 'poetry.html?section=song', icon: '宋', label: '宋词' },
+        { href: 'poetry.html?section=shihua', icon: '话', label: '诗话文论' }
       ]
     },
     {
@@ -8925,7 +8936,7 @@ window.EXAMPLE_ESSAYS = [
     return `
       <div class="side-mobile-brand">
         <span class="topbar-mark">文</span>
-        <div><b>文脉商声</b><small>语文学习资料库</small></div>
+        <div><b>文脉商声</b><small>为您提供素材与指导的庞大素材库</small></div>
         <button class="side-mobile-close" type="button" data-mobile-close aria-label="关闭导航">×</button>
       </div>
       <nav class="left-main-nav" aria-label="主要导航">
@@ -8962,7 +8973,6 @@ window.EXAMPLE_ESSAYS = [
                 <div class="directory-popover-title"><span>${escapeHTML(group.title)}</span></div>
                 ${group.items.map((item, itemIndex) => `
                   <a href="${item.href}" class="side-directory-item ${directoryItemIsActive(item) ? 'active' : ''}" title="${escapeHTML(item.label)}">
-                    <span class="directory-item-icon"><small>${group.order}.${itemIndex + 1}</small>${escapeHTML(item.icon)}</span>
                     <span class="directory-item-copy"><b>${escapeHTML(item.label)}</b></span>
                     <em>→</em>
                   </a>
@@ -8996,12 +9006,56 @@ window.EXAMPLE_ESSAYS = [
       state.directoryOpen = '';
     }
     document.body.classList.remove('mobile-nav-open');
-    if (topbar) topbar.innerHTML = topbarMarkup();
-    if (bottomNav) bottomNav.innerHTML = bottomNavMarkup();
-    document.getElementById('logoutBtn')?.addEventListener('click', async () => {
-      sessionStorage.removeItem('wm_portal_account');
-      await api('/api/logout', { method: 'POST' });
-      location.replace('/');
+    if (topbar && topbar.dataset.shellReady !== '1') {
+      topbar.innerHTML = topbarMarkup();
+      topbar.dataset.shellReady = '1';
+      document.getElementById('logoutBtn')?.addEventListener('click', async () => {
+        sessionStorage.removeItem('wm_portal_account');
+        await api('/api/logout', { method: 'POST' });
+        location.replace('/');
+      });
+    }
+    if (!bottomNav) return;
+    if (bottomNav.dataset.shellReady !== '1') {
+      bottomNav.innerHTML = bottomNavMarkup();
+      bottomNav.dataset.shellReady = '1';
+      return;
+    }
+
+    const currentUrl = new URL(location.href);
+    const setActive = (link, active) => {
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    };
+    bottomNav.querySelectorAll('.left-main-nav a').forEach((link) => {
+      const target = new URL(link.href, location.href);
+      setActive(link, target.pathname === currentUrl.pathname);
+    });
+    bottomNav.querySelectorAll('.left-personal-nav a').forEach((link) => {
+      const target = new URL(link.href, location.href);
+      setActive(link, target.pathname === currentUrl.pathname);
+    });
+    bottomNav.querySelectorAll('.side-direct-group').forEach((link) => {
+      const target = new URL(link.href, location.href);
+      setActive(link, target.pathname === currentUrl.pathname);
+    });
+    DIRECTORY_GROUPS.filter((group) => !group.direct).forEach((group) => {
+      const section = bottomNav.querySelector(`[data-directory-group="${group.id}"]`);
+      if (!section) return;
+      const open = state.directoryOpen === group.id;
+      section.classList.toggle('open', open);
+      section.classList.toggle('has-active', group.items.some(directoryItemIsActive));
+      const trigger = section.querySelector('[data-directory-toggle]');
+      const submenu = section.querySelector('.side-library-submenu');
+      trigger?.setAttribute('aria-expanded', String(open));
+      if (submenu) submenu.hidden = !open;
+    });
+    bottomNav.querySelectorAll('.side-directory-item').forEach((link) => {
+      setActive(link, directoryItemIsActive({ href: link.getAttribute('href') }));
+    });
+    bottomNav.querySelectorAll('[data-favorite-count]').forEach((node) => {
+      node.textContent = state.favoriteIds.size;
     });
   }
 
@@ -9218,7 +9272,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9226,7 +9280,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9262,6 +9316,7 @@ window.EXAMPLE_ESSAYS = [
     if (PAGE === 'shenzhenExam') renderShenzhenExam();
     if (PAGE === 'essayBank') renderEssayBank();
     if (PAGE === 'essayBankDetail') renderEssayBankDetail();
+    if (PAGE === 'poetry') renderPoetry();
   }
 
   function featureCard(item, badgeLabel = '', index = 0) {
@@ -9372,6 +9427,7 @@ window.EXAMPLE_ESSAYS = [
     ['姐弟', '兄妹', '手足', '手足情', '姐姐', '弟弟', '哥哥', '妹妹', '同胞'],
     ['共情', '同理心', '理解', '倾听', '善意', '助人', '照护'],
     ['家国', '爱国', '国家', '青年', '时代', '公共责任', '公民'],
+    ['古诗词', '唐诗', '宋词', '诗经', '楚辞', '诗话', '李白', '杜甫', '苏轼', '辛弃疾', '李清照'],
   ];
 
   const SEARCH_QUERY_FORMS = [
@@ -9397,7 +9453,8 @@ window.EXAMPLE_ESSAYS = [
     '优美句子', '高考作文', '每月热点', '12月热点作文素材', '月度时政', '2026热点',
     '余承东', '抖音', '克劳德', '鸿蒙智行', '小红书', 'Kimi', '智谱AI', '豆包',
     '可灵AI', '昇腾', '3+证书', '三加证书', '深圳高职高考', '高职高考作文真题',
-    '45°人生', '前额叶友好', '作文题材库', 'AI写作', '科技创新', '家国情怀', '文化传承', '生态保护', '法治精神'
+    '45°人生', '前额叶友好', '作文题材库', 'AI写作', '科技创新', '家国情怀', '文化传承', '生态保护', '法治精神',
+    '古诗词', '唐诗', '宋词', '诗经', '诗话'
   ];
 
   const SEARCH_QUERY_UNIVERSE = Array.from(
@@ -9760,7 +9817,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-22', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-23', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -9906,27 +9963,21 @@ window.EXAMPLE_ESSAYS = [
       ` : ''}
       </div>
 
-      ${examSample ? `
-        <section class="home-exam-feature">
-          <div class="home-exam-main">
-            <span class="home-exam-kicker">深圳考生 · 广东 3+证书高职高考</span>
-            <h2>最近 6 年作文真题精解</h2>
-            <p>${escapeHTML(shortenText(window.SHENZHEN_EXAM_META?.scope || '', 130))}</p>
-            <div class="home-exam-years">
-              ${verifiedExamYears.slice().reverse().map((exam) => `
-                <a href="shenzhen-exam.html?year=${exam.year}">${exam.year}</a>
-              `).join('')}
-              <span>2026 回忆主题</span>
-            </div>
-            <a class="home-exam-open" href="shenzhen-exam.html">查看原题、拆解、例段与例文 <b>→</b></a>
-          </div>
-          <aside class="home-exam-sample">
-            <small>${examSample.year} 真题</small>
-            <h3>${escapeHTML(examSample.title.replace(/^\d{4}｜/, ''))}</h3>
-            <p>${escapeHTML(shortenText(examSample.analysis?.[2]?.text || examSample.summary || '', 170))}</p>
-          </aside>
-        </section>
-      ` : ''}
+      <section class="home-exam-board">
+        <header class="home-block-head">
+          <h2>近 6 年真题精解</h2>
+          <a href="shenzhen-exam.html">进入三加证书真题库 →</a>
+        </header>
+        <div class="home-exam-year-grid">
+          ${verifiedExamYears.slice().sort((left, right) => right.year - left.year).slice(0, 6).map((exam) => `
+            <a class="home-exam-year-card" href="shenzhen-exam.html?year=${exam.year}">
+              <span>${exam.year}</span>
+              <h3>${escapeHTML(exam.title.replace(/^\d{4}｜/, ''))}</h3>
+              <b>原题 · 拆解 · 例段 · 范文 →</b>
+            </a>
+          `).join('')}
+        </div>
+      </section>
 
       <section class="home-block">
         <div class="home-block-head">
@@ -9937,11 +9988,11 @@ window.EXAMPLE_ESSAYS = [
           ${[
             ['题', '作文题材库', 'essay-bank.html'],
             ['真', '三加证书真题', 'shenzhen-exam.html'],
-            ['闻', '实时资讯', 'hotspots.html'],
+            ['闻', '实时资讯与本周热榜', 'hotspots.html'],
             ['辞', '独立修辞库', 'rhetoric.html'],
             ['写', '写作工坊', 'writing.html'],
             ['企', '电商风云人物', 'entrepreneurs.html'],
-            ['诗', '古诗词', 'discover.html?cat=classics'],
+            ['诗', '古诗词', 'poetry.html'],
             ['句', '优美词句', 'quotes.html']
           ].map(([icon, title, href], index) => `
             <a class="home-module-card" href="${href}">
@@ -9953,38 +10004,24 @@ window.EXAMPLE_ESSAYS = [
         </div>
       </section>
 
-      <section class="home-block">
+      <section class="home-block home-learning-path">
         <div class="home-block-head">
-          <h2>快捷学习</h2>
+          <h2>中职生写作学习路径</h2>
           <a href="favorites.html">我的学习中心 →</a>
         </div>
-        <div class="home-quick-grid">
-          <a href="search.html?q=${encodeURIComponent('45°人生')}" class="home-quick-card">
-            <span>搜索</span><h3>45°人生</h3><b>打开搜索 →</b>
-          </a>
-          <a href="essay-bank.html?category=innovation" class="home-quick-card">
-            <span>题库</span><h3>科技创新</h3><b>打开题库 →</b>
-          </a>
-          <a href="favorites.html" class="home-quick-card">
-            <span>个人</span><h3>稍后再读</h3><b>进入我的 →</b>
-          </a>
-        </div>
-      </section>
-
-      <section class="home-block home-topic-block">
-        <div class="home-block-head">
-          <h2>推荐主题</h2>
-          <a href="essay-bank.html">作文题材库 →</a>
-        </div>
-        <div class="home-topic-grid">
+        <div class="home-path-grid">
           ${[
-            ['亲情', 'essay-bank.html?category=family'],
-            ['友情', 'essay-bank.html?category=friendship'],
-            ['科技创新', 'essay-bank.html?category=innovation'],
-            ['家国时代', 'essay-bank.html?category=country'],
-            ['文化传承', 'essay-bank.html?category=culture'],
-            ['生态保护', 'essay-bank.html?category=ecology']
-          ].map(([title, href]) => `<a href="${href}"><h3>${title}</h3><b>进入 →</b></a>`).join('')}
+            ['01', '审清真题', 'shenzhen-exam.html'],
+            ['02', '选择素材', 'essay-bank.html'],
+            ['03', '搭建结构', 'guide.html#guide-topic'],
+            ['04', '阅读范文', 'writing.html'],
+            ['05', '仿写例段', 'guide.html#guide-paragraph'],
+            ['06', '完成成文', 'essay-bank.html']
+          ].map(([index, title, href]) => `
+            <a href="${href}" class="home-path-card">
+              <span>${index}</span><h3>${title}</h3><b>开始 →</b>
+            </a>
+          `).join('')}
         </div>
       </section>
     `;
@@ -10886,23 +10923,23 @@ window.EXAMPLE_ESSAYS = [
       guides: [
         {
           title: '审题定位',
-          text: `先判断这道材料属于“${category}”学习板块，核心词是“${primaryTag}”和“${secondTag}”。可论证的问题不是简单“重不重要”，而是：${core}`
+          text: `先判断这个问题属于“${category}”学习板块，核心词是“${primaryTag}”和“${secondTag}”。思考重点不是复述事实，而是：${core}`
         },
         {
           title: '提炼论点',
-          text: `把材料压缩成可判断的中心句：${model} 写作时还要说明适用条件，避免把一句话变成没有边界的口号。`
+          text: `把人物处境与自己的判断合成中心句：${model} 写作时还要说明选择条件、可能代价与适用边界。`
         },
         {
           title: '组织论据',
-          text: `先用一句话交代材料，再解释机制、价值与代价。可用事实包括：${evidence} 如引用具体人物、数据或原文，必须回到可靠来源核对。`
+          text: `用一两句话交代人物或事件，把主要篇幅用于分析他的思考、选择和价值冲突。可核验事实包括：${evidence} 引用人物、数据或原文时必须回到可靠来源核对。`
         },
         {
           title: '推进结构',
-          text: `推荐采用“引材料—释概念—析原因—举证据—作让步—提方案—回扣中心”的七步结构。前半部分解释“为什么”，后半部分回应“怎么办”。`
+          text: `推荐采用“人物处境—关键选择—原因分析—价值判断—让步反驳—行动方案—回扣中心”的七步结构。事实负责支撑，思考负责推进。`
         },
         {
           title: '语言表达',
-          text: `保留材料中的关键词，删去空泛感叹。把“非常重要”改写成具体作用，把“我们应该”改写成明确主体、行动、时限与核验方式。`
+          text: `保留人物与问题的关键词，删去空泛感叹。把“非常重要”改写成具体作用，把“我们应该”改写成明确主体、行动、时限与核验方式。`
         },
         {
           title: '检查边界',
@@ -10911,7 +10948,7 @@ window.EXAMPLE_ESSAYS = [
       ],
       thinking: [
         `如果把“${primaryTag}”推到极端，会出现什么新的问题？`,
-        `材料中的个人行动，是否依赖制度、技术或他人的支持？`,
+        `人物作出这一选择时，是否依赖制度、技术或他人的支持？`,
         `反方最有力的质疑是什么？应当承认其中哪一部分？`,
         `回到校园生活，学生今天可以完成哪一项具体行动？`,
         `如何区分“${primaryTag}”的口号、愿望与实际结果？`,
@@ -10920,11 +10957,11 @@ window.EXAMPLE_ESSAYS = [
       examples: [
         {
           label: '引论例段',
-          text: `材料指出：“${core}” 这句话看似只讨论“${primaryTag}”，实际上把问题推向更深一层：真正值得追问的不是态度是否响亮，而是选择是否经得起事实、时间与责任的检验。由此，我们可以把中心论点确定为：${model}`
+          text: `从“${core}”出发，真正值得追问的不是态度是否响亮，而是人在现实处境中怎样思考、怎样选择，以及是否愿意承担后果。由此，我们可以把中心论点确定为：${model}`
         },
         {
           label: '析例例段',
-          text: `以${shortTitle}为例，材料首先呈现了“${bodyText || core}”这一问题。它提醒我们，任何判断都不能停在表面现象：既要看见行动者的选择，也要看到选择背后的条件与代价。只有把原因、证据和边界讲清，“${primaryTag}”才不是贴在文章里的标签，而会成为推动论证的概念。`
+          text: `以${shortTitle}为例，人物首先面对的是“${bodyText || core}”这一问题。他没有停留在旁观与评价，而是把认识变成选择。看见行动之外，还要理解他为何这样判断、放弃了什么、又承担了哪些代价。只有把人的思考讲清，“${primaryTag}”才会成为推动论证的力量。`
         },
         {
           label: '辩证例段',
@@ -10932,7 +10969,7 @@ window.EXAMPLE_ESSAYS = [
         },
         {
           label: '结尾例段',
-          text: `回到材料，我们最终要回答的不是“口号是否动人”，而是“行动能否持续”。让“${primaryTag}”真正进入生活，需要把认识落实为方法，把方法落实为责任，再用事实不断校正。唯其如此，材料中的启示才不会停留在纸面，而会成为个人与社会共同前行的尺度。`
+          text: `回到这个人物与问题，我们最终要回答的不是“口号是否动人”，而是“行动能否持续”。让“${primaryTag}”真正进入生活，需要把思考落实为方法，把方法落实为责任，再用事实不断校正。唯其如此，人物选择中的启示才不会停留在纸面。`
         }
       ],
       sentences: [
@@ -10941,8 +10978,8 @@ window.EXAMPLE_ESSAYS = [
           use: '用于开头或中心论点'
         },
         {
-          text: `材料呈现的不是一个非黑即白的答案，而是一条需要证据、边界与责任共同支撑的推理链。`,
-          use: '用于材料分析'
+          text: `人物选择带给我们的不是一个非黑即白的答案，而是一条需要证据、边界与责任共同支撑的推理链。`,
+          use: '用于人物分析'
         },
         {
           text: `当“${primaryTag}”与“${secondTag}”相遇，成熟的选择不是喊出更高音量，而是说清排序的依据。`,
@@ -10956,7 +10993,7 @@ window.EXAMPLE_ESSAYS = [
       topics: [
         `由${shortTitle}谈“${primaryTag}”`,
         `“${primaryTag}”与“${secondTag}”能否兼顾？`,
-        `从材料中的选择看青年成长中的责任`,
+        `从人物的关键选择看青年成长中的责任`,
         `流量与价值之间，我们应当如何判断？`,
         `结合现实生活，谈“${primaryTag}”的边界与方法`,
         `如果反方提出质疑，你会如何回应？`
@@ -11033,7 +11070,7 @@ window.EXAMPLE_ESSAYS = [
           ` : ''}
           ${item.prompt ? `<div class="article-prompt"><span>WRITING TASK · 写作练习</span>${escapeHTML(item.prompt)}</div>` : ''}
           <section class="article-section">
-            <h2>写作指导：把这条材料变成议论文</h2>
+            <h2>写作指导：把人物与问题写成议论文</h2>
             <div class="detail-guide-grid">
               ${enrichment.guides.map((guide, index) => `
                 <div class="detail-guide-card">
@@ -11619,6 +11656,58 @@ window.EXAMPLE_ESSAYS = [
     `;
   }
 
+  function rankWeeklyHot(items) {
+    const now = Date.now();
+    const sourceWeight = { '央视新闻': 16, '澎湃新闻': 13, '中国新闻网': 11 };
+    return items
+      .map((item, index) => {
+        const published = new Date(String(item.pubDate || '').replace(' ', 'T')).getTime();
+        const ageHours = published ? Math.max(0, (now - published) / 3600000) : 48;
+        const recency = Math.max(4, 42 - ageHours * .55);
+        const text = `${item.title || ''} ${item.summary || ''}`;
+        const keywordHits = (text.match(/民生|教育|科技|人工智能|AI|经济|消费|就业|医疗|养老|航天|乡村|文化|生态|政策|安全|创新|青年|考试|产业/g) || []).length;
+        const topicWeight = item.category === 'livelihood' ? 9 : item.category === 'tech' ? 8 : item.category === 'politics' ? 7 : 5;
+        const source = sourceWeight[item.source] || 8;
+        const score = Math.min(100, Math.round(recency + source + topicWeight + Math.min(18, keywordHits * 5) + Math.max(0, 4 - index * .08)));
+        return { ...item, heatScore: score, heatIndex: index };
+      })
+      .sort((left, right) => right.heatScore - left.heatScore || right.heatIndex - left.heatIndex)
+      .slice(0, 20);
+  }
+
+  function fallbackWeeklyHot() {
+    const months = window.MONTHLY_HOTSPOTS || [];
+    const thisMonth = currentMonthKey();
+    const month = months.find((entry) => entry.month === thisMonth) || months[0];
+    return (month?.items || []).slice(0, 20).map((item, index) => ({
+      title: item.title,
+      link: `monthly.html#${encodeURIComponent(item.id)}`,
+      pubDate: '',
+      source: '本月热点素材',
+      category: 'politics',
+      heatScore: 100 - index * 2,
+      heatIndex: index
+    }));
+  }
+
+  function renderWeeklyHot() {
+    const list = document.getElementById('weeklyHotList');
+    if (!list) return;
+    const items = state.liveNewsHot.length ? state.liveNewsHot : fallbackWeeklyHot();
+    list.innerHTML = items.map((item, index) => `
+      <li class="${index < 3 ? 'is-top' : ''}">
+        <a href="${escapeHTML(safeExternalUrl(item.link))}" target="_blank" rel="noopener noreferrer">
+          <span>${String(index + 1).padStart(2, '0')}</span>
+          <div>
+            <b>${escapeHTML(item.title)}</b>
+            <small>${escapeHTML(liveNewsCategoryLabel(item.category))} · ${escapeHTML(item.source)}</small>
+          </div>
+          <em>${item.heatScore}</em>
+        </a>
+      </li>
+    `).join('');
+  }
+
   function renderLiveNews() {
     const list = document.getElementById('liveNewsList');
     const status = document.getElementById('liveNewsStatus');
@@ -11626,6 +11715,7 @@ window.EXAMPLE_ESSAYS = [
     if (state.liveNewsError && !state.liveNews.length) {
       status.textContent = '本次联网检索失败，请稍后点击刷新或直接访问原始媒体。';
       list.innerHTML = `<div class="guide-callout"><b>暂时无法取得公开资讯</b><p>${escapeHTML(state.liveNewsError)}。下方静态时政专题与写作卡仍可正常使用。</p></div>`;
+      renderWeeklyHot();
       return;
     }
 
@@ -11633,6 +11723,8 @@ window.EXAMPLE_ESSAYS = [
       ...item,
       category: item.category || classifyLiveNews(item)
     }));
+    state.liveNewsHot = rankWeeklyHot(categorized);
+    renderWeeklyHot();
     const counts = new Map([['all', categorized.length]]);
     LIVE_NEWS_CATEGORIES.forEach((category) => {
       counts.set(category.id, categorized.filter((item) => item.category === category.id).length);
@@ -11683,7 +11775,7 @@ window.EXAMPLE_ESSAYS = [
   }
 
   async function loadLiveNews(force = false) {
-    const cacheKey = 'wm_live_news_v3';
+    const cacheKey = 'wm_live_news_v4';
     if (!force) {
       try {
         const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
@@ -12266,9 +12358,9 @@ window.EXAMPLE_ESSAYS = [
 
             <section class="essay-bank-detail-section" id="bankMaterial">
               <span class="essay-bank-section-kicker">02 · MATERIAL &amp; THINKING</span>
-              <h2>素材与审题指导</h2>
+              <h2>思考与审题</h2>
               <div class="essay-bank-material-box">
-                <small>可使用的写作材料</small>
+                <small>思考起点</small>
                 <p>${escapeHTML(full.material)}</p>
               </div>
               <div class="essay-bank-thinking-grid">
@@ -12336,6 +12428,51 @@ window.EXAMPLE_ESSAYS = [
     updateFavoriteButtons();
   }
 
+  function renderPoetry() {
+    const app = document.getElementById('app');
+    const params = new URLSearchParams(location.search);
+    const section = params.get('section') || 'all';
+    if (state.poetrySection !== section) {
+      state.poetrySection = section;
+      state.poetryVisible = 48;
+    }
+    const sectionTitles = {
+      all: '古诗词总览',
+      preqin: '先秦诗骚',
+      tang: '唐诗',
+      song: '宋词',
+      shihua: '诗话文论'
+    };
+    const sectionMatchers = {
+      preqin: /诗经|楚辞|屈原|先秦|古诗十九首|乐府/,
+      tang: /唐诗|李白|杜甫|王维|白居易|杜牧|李商隐|张若虚|王勃|孟浩然/,
+      song: /宋词|苏轼|辛弃疾|李清照|陆游|柳永|欧阳修|晏殊|秦观/,
+      shihua: /诗话|文论|诗品|人间词话|王国维|严羽|司空图|沧浪诗话/
+    };
+    const classics = state.catalog
+      .filter((item) => (item.categories || []).includes('classics'))
+      .filter((item) => {
+        if (section === 'all' || !sectionMatchers[section]) return true;
+        return sectionMatchers[section].test(`${item.title} ${item.subtitle || ''} ${(item.tags || []).join(' ')}`);
+      });
+    const shown = classics.slice(0, state.poetryVisible);
+    document.title = `${sectionTitles[section] || '古诗词'}｜古诗词资料`;
+    app.innerHTML = `
+      <header class="people-hero poetry-hero">
+        <div><h1>${escapeHTML(sectionTitles[section] || '古诗词总览')}</h1></div>
+        <div class="people-hero-badge">${classics.length} 篇<br>诗词资料</div>
+      </header>
+      <div class="section-head"><div><h2>${escapeHTML(sectionTitles[section] || '古诗词总览')}</h2></div></div>
+      <section class="material-grid poetry-grid">${shown.map(materialCard).join('')}</section>
+      <div class="load-row"><button class="soft-btn" id="poetryMore" type="button" ${shown.length >= classics.length ? 'hidden' : ''}>加载更多古诗词</button></div>
+    `;
+    document.getElementById('poetryMore')?.addEventListener('click', () => {
+      state.poetryVisible += 48;
+      renderPoetry();
+    });
+    updateFavoriteButtons();
+  }
+
   function renderHotspots() {
     const app = document.getElementById('app');
     const hotspots = state.catalog.filter((item) => item.type === 'hotspot');
@@ -12348,10 +12485,14 @@ window.EXAMPLE_ESSAYS = [
       <section class="people-hero hotspot-hero">
         <div>
           <span class="hero-kicker">AUTHORITATIVE NEWS · 权威媒体资讯</span>
-          <h1>央视新闻 · 澎湃新闻<br>中国新闻网</h1>
+          <h1>实时资讯与本周热榜</h1>
           <p>资讯直接来自上述三家媒体，每条保留原始报道链接。</p>
         </div>
-        <div class="people-hero-badge">${hotspots.length} 个<br>写作素材</div>
+        <div class="people-hero-badge">本周<br>TOP 20</div>
+      </section>
+      <section class="weekly-hot-board">
+        <header><h2>本周热榜</h2><a href="monthly.html">本月热点库 →</a></header>
+        <ol id="weeklyHotList"></ol>
       </section>
       <div class="section-head news-heading">
         <div>
@@ -12384,6 +12525,7 @@ window.EXAMPLE_ESSAYS = [
       renderLiveNews();
     });
     document.getElementById('refreshLiveNews').addEventListener('click', () => loadLiveNews(true));
+    renderWeeklyHot();
     renderLiveNews();
     loadLiveNews(false);
   }
@@ -12642,10 +12784,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v42';
+      const cacheKey = 'wm_portal_bundle_v43';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-22');
+        const response = await fetch('portal-bundle.js?v=20261223-23');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
