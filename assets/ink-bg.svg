@@ -1,47 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1200" preserveAspectRatio="xMidYMid slice">
   <defs>
-    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#fafaf8"/>
-      <stop offset=".5" stop-color="#f2f4f2"/>
-      <stop offset="1" stop-color="#e9eeeb"/>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#f6f7f6"/>
+      <stop offset=".75" stop-color="#ecefed"/>
+      <stop offset="1" stop-color="#f8f8f7"/>
     </linearGradient>
-    <filter id="inkBloom" x="-35%" y="-35%" width="170%" height="170%">
-      <feTurbulence type="fractalNoise" baseFrequency=".009 .014" numOctaves="3" seed="7" result="noise"/>
-      <feDisplacementMap in="SourceGraphic" in2="noise" scale="88" xChannelSelector="R" yChannelSelector="G"/>
-      <feGaussianBlur stdDeviation="28"/>
-    </filter>
-    <filter id="inkMist" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="46"/>
-    </filter>
-    <radialGradient id="washA">
-      <stop offset="0" stop-color="#253230" stop-opacity=".34"/>
-      <stop offset=".42" stop-color="#465552" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#50605d" stop-opacity="0"/>
+    <linearGradient id="mountainFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d8683" stop-opacity=".34"/>
+      <stop offset=".52" stop-color="#aab0ad" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#e8ebea" stop-opacity=".03"/>
+    </linearGradient>
+    <linearGradient id="mountainMid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c5653" stop-opacity=".5"/>
+      <stop offset=".42" stop-color="#78817e" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#dfe3e1" stop-opacity=".04"/>
+    </linearGradient>
+    <linearGradient id="mountainNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#26302e" stop-opacity=".68"/>
+      <stop offset=".45" stop-color="#4e5956" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#b5bcb9" stop-opacity=".08"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+      <stop offset=".28" stop-color="#d4dad7" stop-opacity=".46"/>
+      <stop offset="1" stop-color="#eef1ef" stop-opacity=".76"/>
+    </linearGradient>
+    <radialGradient id="sun" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#cf6d6a" stop-opacity=".72"/>
+      <stop offset=".68" stop-color="#d98582" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#e7b5b1" stop-opacity=".05"/>
     </radialGradient>
-    <radialGradient id="washB">
-      <stop offset="0" stop-color="#344441" stop-opacity=".26"/>
-      <stop offset=".5" stop-color="#62706d" stop-opacity=".1"/>
-      <stop offset="1" stop-color="#62706d" stop-opacity="0"/>
+    <radialGradient id="mist" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".98"/>
+      <stop offset=".7" stop-color="#ffffff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="fadeBottom" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset=".55" stop-color="#f4f5f4" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#f4f5f4" stop-opacity=".96"/>
+    </linearGradient>
   </defs>
-  <rect width="1600" height="1000" fill="url(#paper)"/>
-  <g filter="url(#inkBloom)">
-    <circle cx="90" cy="120" r="260" fill="url(#washA)"/>
-    <ellipse cx="260" cy="80" rx="360" ry="170" fill="url(#washB)"/>
-    <circle cx="1510" cy="340" r="320" fill="url(#washA)"/>
-    <ellipse cx="1390" cy="560" rx="290" ry="180" fill="url(#washB)"/>
-    <circle cx="1030" cy="920" r="310" fill="url(#washB)"/>
-    <ellipse cx="740" cy="980" rx="420" ry="170" fill="url(#washA)"/>
-    <circle cx="210" cy="840" r="280" fill="url(#washB)"/>
+
+  <rect width="1920" height="1200" fill="url(#paper)"/>
+  <circle cx="510" cy="205" r="92" fill="url(#sun)"/>
+  <circle cx="510" cy="205" r="48" fill="#cb7773" opacity=".34"/>
+
+  <!-- Far mountain ranges -->
+  <path d="M0 500 L80 435 150 470 245 360 315 430 395 392 485 472 575 356 665 438 760 344 850 432 925 376 1035 452 1120 340 1220 425 1308 354 1405 444 1510 328 1590 412 1685 350 1780 430 1860 370 1920 420 L1920 730 0 730 Z" fill="url(#mountainFar)"/>
+  <path d="M0 560 C130 480 190 440 280 480 C360 516 420 425 525 470 C610 507 690 452 780 490 C900 540 980 458 1080 490 C1160 516 1240 455 1340 482 C1450 510 1510 438 1610 470 C1710 502 1790 456 1920 490 L1920 735 0 735 Z" fill="url(#mountainFar)" opacity=".7"/>
+
+  <!-- Middle mountain layers -->
+  <path d="M0 605 L75 548 152 575 240 470 316 548 382 505 462 574 548 462 626 556 710 486 798 572 865 520 955 590 1045 490 1132 568 1215 496 1315 578 1402 488 1500 574 1585 505 1670 572 1762 486 1840 552 1920 508 L1920 785 0 785 Z" fill="url(#mountainMid)" opacity=".86"/>
+  <path d="M0 660 C110 610 205 558 310 598 C405 635 485 540 590 592 C690 642 770 570 885 616 C1008 665 1090 578 1210 620 C1320 658 1408 578 1530 620 C1645 658 1735 596 1920 624 L1920 805 0 805 Z" fill="url(#mountainMid)" opacity=".64"/>
+
+  <!-- Near dark mountain on left and right -->
+  <path d="M0 720 C70 648 130 615 205 648 C285 684 352 572 455 632 C530 676 590 640 675 694 C755 746 840 702 930 758 L930 832 0 832 Z" fill="url(#mountainNear)" opacity=".72"/>
+  <path d="M1920 700 C1810 628 1735 640 1660 684 C1572 734 1498 650 1400 700 C1322 740 1245 692 1155 746 L1050 826 1920 832 Z" fill="url(#mountainNear)" opacity=".6"/>
+
+  <!-- Mist bands -->
+  <ellipse cx="430" cy="632" rx="520" ry="82" fill="url(#mist)" opacity=".78"/>
+  <ellipse cx="1190" cy="678" rx="610" ry="96" fill="url(#mist)" opacity=".84"/>
+  <ellipse cx="860" cy="744" rx="880" ry="105" fill="url(#mist)" opacity=".95"/>
+  <rect x="0" y="700" width="1920" height="150" fill="url(#fadeBottom)"/>
+
+  <!-- Water -->
+  <rect x="0" y="806" width="1920" height="394" fill="url(#water)"/>
+  <g fill="none" stroke="#69736f" stroke-linecap="round" opacity=".16">
+    <path d="M0 850 C220 836 430 864 650 850 C880 836 1090 864 1320 850 C1540 838 1740 862 1920 850" stroke-width="2"/>
+    <path d="M0 894 C260 878 480 910 730 892 C980 874 1200 912 1450 894 C1660 880 1800 898 1920 890" stroke-width="2"/>
+    <path d="M0 938 C190 924 420 952 670 934 C900 918 1130 956 1380 936 C1620 918 1780 940 1920 932" stroke-width="2"/>
+    <path d="M0 988 C240 970 460 1002 710 984 C940 966 1170 1004 1420 984 C1640 966 1800 992 1920 982" stroke-width="2"/>
+    <path d="M0 1044 C210 1028 450 1058 690 1040 C930 1022 1150 1060 1400 1040 C1630 1022 1790 1048 1920 1036" stroke-width="2"/>
+    <path d="M0 1110 C260 1092 500 1126 760 1106 C1000 1088 1240 1126 1490 1106 C1700 1090 1830 1110 1920 1104" stroke-width="2"/>
   </g>
-  <g filter="url(#inkMist)" opacity=".7">
-    <ellipse cx="420" cy="380" rx="330" ry="120" fill="url(#washB)"/>
-    <ellipse cx="1230" cy="760" rx="390" ry="145" fill="url(#washB)"/>
+
+  <!-- Fishing boat -->
+  <g opacity=".62">
+    <path d="M860 845 C914 868 1010 868 1068 845 L1044 875 C994 892 920 891 879 873 Z" fill="#34403d"/>
+    <path d="M924 842 C926 820 934 808 946 803 C956 817 960 832 960 849 Z" fill="#6d7673"/>
+    <circle cx="944" cy="799" r="8" fill="#4a5552"/>
+    <path d="M873 842 L889 777" fill="none" stroke="#4a5552" stroke-width="4"/>
+    <path d="M1002 839 L1166 806" fill="none" stroke="#5e6865" stroke-width="3"/>
+    <path d="M878 805 C888 792 900 798 902 810 C892 815 884 814 878 805 Z" fill="#b45f5c"/>
+    <path d="M877 785 C886 773 897 780 899 791 C889 796 882 794 877 785 Z" fill="#b45f5c"/>
   </g>
-  <g filter="url(#inkBloom)" opacity=".26">
-    <ellipse cx="470" cy="230" rx="180" ry="74" fill="#263330"/>
-    <ellipse cx="1090" cy="180" rx="130" ry="55" fill="#374643"/>
-    <ellipse cx="870" cy="610" rx="150" ry="58" fill="#41514e"/>
-    <ellipse cx="1480" cy="870" rx="210" ry="80" fill="#2e3c39"/>
+
+  <!-- Birds -->
+  <g fill="none" stroke="#3e4946" stroke-width="3" stroke-linecap="round" opacity=".58">
+    <path d="M662 274 C676 258 687 259 696 273 C706 258 719 258 732 273"/>
+    <path d="M770 318 C783 303 795 304 804 318 C814 303 826 304 838 318"/>
+    <path d="M922 364 C932 351 942 352 950 364 C958 351 968 352 978 364"/>
+    <path d="M1050 324 C1058 314 1066 315 1072 324 C1079 314 1087 315 1095 324"/>
+    <path d="M1138 288 C1145 280 1152 281 1157 288 C1163 280 1170 280 1177 288"/>
+    <path d="M880 402 C887 394 894 395 899 402 C905 394 912 395 918 402"/>
   </g>
+
+  <!-- Soft paper fade -->
+  <rect x="0" y="1040" width="1920" height="160" fill="url(#fadeBottom)" opacity=".54"/>
 </svg>
