@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v46';
+  const CACHE_KEY = 'wm_portal_bundle_v47';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -41,6 +41,7 @@
         <nav class="left-main-nav">
           <a href="home.html"><i>首</i><span>首页</span><em>→</em></a>
           <a href="search.html"><i>搜</i><span>全库搜索</span><em>→</em></a>
+          <a href="ai-assistant.html"><i>智</i><span>AI 写作助教</span><em>→</em></a>
         </nav>
         <div class="side-library-head"><span>内容分类</span></div>
         <nav class="side-library">
@@ -102,7 +103,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-26', {
+      const response = await fetch('portal-bundle.js?v=20261223-27', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
