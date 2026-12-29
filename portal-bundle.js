@@ -7392,6 +7392,16 @@ window.EXAMPLE_ESSAYS = [
 (function () {
   'use strict';
 
+  window.WM_AI_CONFIG = {
+    endpoint: '',
+    dailyLimit: 10,
+    requestTimeoutMs: 45000
+  };
+})();
+
+(function () {
+  'use strict';
+
   let PAGE = document.body.dataset.page || '';
   const content = window.WENMAI_CONTENT || {};
   const legacy = window.LIBRARY_DATA || {};
@@ -7435,6 +7445,9 @@ window.EXAMPLE_ESSAYS = [
     essayBankVisible: 48,
     poetryVisible: 48,
     poetrySection: '',
+    aiTab: 'free',
+    aiFreeMode: 'search',
+    aiQuota: null,
     showSupportCards: false,
     directoryOpen: '',
     toastTimer: null
@@ -7458,7 +7471,8 @@ window.EXAMPLE_ESSAYS = [
     shenzhenExam: { title: '深圳3+证书作文真题' },
     essayBank: { title: '6000篇作文题材库' },
     essayBankDetail: { title: '作文题材详情' },
-    poetry: { title: '古诗词' }
+    poetry: { title: '古诗词' },
+    aiAssistant: { title: 'AI 写作助教' }
   };
 
   let routeProgress = null;
@@ -7482,8 +7496,10 @@ window.EXAMPLE_ESSAYS = [
       ? 'shenzhenExam'
       : rawPage === 'essay-bank'
         ? 'essayBank'
-        : rawPage === 'essay-bank-detail'
-          ? 'essayBankDetail'
+      : rawPage === 'essay-bank-detail'
+        ? 'essayBankDetail'
+        : rawPage === 'ai-assistant'
+          ? 'aiAssistant'
           : rawPage;
     return PAGE_META[page] ? page : '';
   }
@@ -7511,7 +7527,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-26', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-27', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -8926,6 +8942,9 @@ window.EXAMPLE_ESSAYS = [
         <a href="search.html" class="${PAGE === 'search' ? 'active' : ''}" ${PAGE === 'search' ? 'aria-current="page"' : ''}>
           <i>搜</i><span>全库搜索</span><em>→</em>
         </a>
+        <a href="ai-assistant.html" class="${PAGE === 'aiAssistant' ? 'active' : ''}" ${PAGE === 'aiAssistant' ? 'aria-current="page"' : ''}>
+          <i>智</i><span>AI 写作助教</span><em>→</em>
+        </a>
       </nav>
       <div class="side-library-head"><span>内容分类</span></div>
       <nav class="side-library" aria-label="内容分类">
@@ -9260,7 +9279,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-26', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-27', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9268,7 +9287,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-26', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-27', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9305,6 +9324,7 @@ window.EXAMPLE_ESSAYS = [
     if (PAGE === 'essayBank') renderEssayBank();
     if (PAGE === 'essayBankDetail') renderEssayBankDetail();
     if (PAGE === 'poetry') renderPoetry();
+    if (PAGE === 'aiAssistant') renderAiAssistant();
     animatePageSwitch();
   }
 
@@ -9822,7 +9842,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-26', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-27', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -12422,6 +12442,450 @@ window.EXAMPLE_ESSAYS = [
     updateFavoriteButtons();
   }
 
+  function localAssistantResults(query, limit = 8) {
+    const raw = String(query || '').trim();
+    if (!raw) return [];
+    const results = [];
+    const seen = new Set();
+    const add = (entry) => {
+      const key = `${entry.href}|${normalizeSearch(entry.title)}`;
+      if (!entry.title || seen.has(key)) return;
+      seen.add(key);
+      results.push(entry);
+    };
+
+    (window.ESSAY_BANK?.search(raw, Math.min(8, limit)) || []).forEach((item) => {
+      add({
+        badge: `作文题 · ${item.categoryLabel}`,
+        title: item.shortTitle,
+        snippet: item.brief,
+        href: `essay-bank-detail.html?id=${encodeURIComponent(item.id)}`
+      });
+    });
+    rankedSearchItems(raw).slice(0, 8).forEach((item) => {
+      const split = splitCardTitle(item);
+      add({
+        badge: resultTypeLabel(item),
+        title: item.type === 'quote' ? item.quoteText : split.title,
+        snippet: item.summary || item.subtitle || item.model || '',
+        href: item.type === 'exam-essay'
+          ? `shenzhen-exam.html?year=${encodeURIComponent(item.examYear)}`
+          : `detail.html?id=${encodeURIComponent(item.id)}`
+      });
+    });
+    state.entrepreneurs
+      .map((entry) => ({ entry, score: entrepreneurScore(entry, raw) }))
+      .filter(({ score }) => score > 0)
+      .sort((left, right) => right.score - left.score)
+      .slice(0, 4)
+      .forEach(({ entry }) => {
+        const profile = entrepreneurProfile(entry);
+        add({
+          badge: '人物素材',
+          title: entry.name,
+          snippet: profile.thesis,
+          href: `entrepreneur.html?id=${encodeURIComponent(entry.id)}`
+        });
+      });
+    (window.RHETORIC_BANK || [])
+      .filter((tool) => normalizeSearch([
+        tool.name,
+        tool.group,
+        tool.cue,
+        tool.example,
+        tool.definition
+      ].join(' ')).includes(normalizeSearch(raw)))
+      .slice(0, 4)
+      .forEach((tool) => {
+        add({
+          badge: '修辞例句',
+          title: `${tool.name}：${tool.cue}`,
+          snippet: `${tool.example}——${tool.source}`,
+          href: `detail.html?id=${encodeURIComponent(`rhetoric-guide-${tool.id}`)}`
+        });
+      });
+    return results.slice(0, limit);
+  }
+
+  function buildFreeAssistantAnswer(mode, query) {
+    const results = localAssistantResults(query, 7);
+    const first = results[0];
+    const topic = query || '所给主题';
+    if (mode === 'outline') {
+      const evidence = results.slice(0, 3).map((item) => item.title).join('、') || topic;
+      return {
+        title: `“${topic}”审题与提纲`,
+        sections: [
+          { label: '中心论点', text: `围绕“${topic}”，真正的关键不只是表达态度，而是在具体处境中作出有代价、有边界的判断。` },
+          { label: '开头方向', text: `从“${evidence}”中的一个具体人物、选择或现实现象切入，先提出问题，再亮出中心论点。` },
+          { label: '分论点一', text: '从个人选择写起：人在现实压力中如何判断，又如何承担选择带来的结果。' },
+          { label: '分论点二', text: '放到他人与社会层面：个人行为怎样影响信任、规则和公共责任。' },
+          { label: '反方与边界', text: `承认“${topic}”可能受到环境、资源和制度限制，避免把所有结果简单归结为个人态度。` },
+          { label: '结尾落点', text: `回到中职生的学习、劳动、职业选择与网络表达，提出今天能够完成的一步行动。` }
+        ],
+        results
+      };
+    }
+    if (mode === 'structure') {
+      return {
+        title: `“${topic}”议论文结构模板`,
+        sections: [
+          { label: '一、起', text: `用一个人物瞬间或现实矛盾引出“${topic}”，在 80 字内提出中心问题。` },
+          { label: '二、释', text: '界定核心概念，说明它包含什么、不包含什么，避免口号化。' },
+          { label: '三、证', text: '写两个层次不同的事例：一个来自人物选择，一个来自现实生活或公共议题。' },
+          { label: '四、辨', text: '主动写出反方最有力的质疑，承认合理处，再说明条件和边界。' },
+          { label: '五、联', text: '联系青年、中职学习、劳动实践或职业责任，作出具体而不空泛的迁移。' },
+          { label: '六、结', text: '回扣开头画面和中心论点，用行动方向收束全文。' }
+        ],
+        results
+      };
+    }
+    if (mode === 'paragraph') {
+      const anchor = first?.title || topic;
+      return {
+        title: `“${topic}”可直接仿写的例段`,
+        sections: [
+          { label: '叙例', text: `谈到${anchor}，人们容易只看见结果，却忽略他在关键处境中怎样作出选择。真正值得分析的，不是标签化的赞美，而是他看清了什么条件，又承担了哪些代价。` },
+          { label: '议例', text: `由此可见，“${topic}”从来不是一句轻飘飘的态度。它要求人在现实压力面前保持判断，用行动把观点兑现，并为自己的选择负责。` },
+          { label: '联系青年', text: `对中职生而言，这种思考也可以落在技能训练、团队合作、劳动实践和未来岗位选择中：先把一件具体的事做扎实，再谈责任与理想。` }
+        ],
+        results
+      };
+    }
+    if (mode === 'path') {
+      return {
+        title: `围绕“${topic}”的六步学习路径`,
+        sections: [
+          { label: '第 1 步 · 看真题', text: '进入三加证书真题，观察题目要求与评分方向。', href: 'shenzhen-exam.html' },
+          { label: '第 2 步 · 选题材', text: `从作文题材库筛选“${topic}”相关题目和人物。`, href: `essay-bank.html${query ? `?q=${encodeURIComponent(query)}` : ''}` },
+          { label: '第 3 步 · 搭结构', text: '使用写作指导中的审题与结构模板。', href: 'guide.html' },
+          { label: '第 4 步 · 读范文', text: '阅读写作工坊中的完整例文，比较不同写法。', href: 'writing.html' },
+          { label: '第 5 步 · 仿例段', text: '仿照例段结构完成一段 180—220 字的论证。', href: 'writing.html' },
+          { label: '第 6 步 · 再修改', text: '保存到稍后再读，回到本题库做同题变式。', href: 'favorites.html' }
+        ],
+        results
+      };
+    }
+    return {
+      title: results.length ? `“${topic}”站内检索结果` : `没有找到“${topic}”的直接结果`,
+      sections: results.length
+        ? [{ label: '检索结果', text: `站内找到 ${results.length} 条相关内容，已优先列出作文题、人物、企业、修辞和详情页。` }]
+        : [{ label: '建议', text: '换用更短的关键词，或前往全库搜索尝试近义词。' }],
+      results
+    };
+  }
+
+  function aiEndpoint(path) {
+    const endpoint = String(window.WM_AI_CONFIG?.endpoint || '').trim().replace(/\/+$/, '');
+    return endpoint ? `${endpoint}${path}` : '';
+  }
+
+  async function fetchAiQuota() {
+    const endpoint = aiEndpoint('/status');
+    const fallback = {
+      available: false,
+      dailyLimit: window.WM_AI_CONFIG?.dailyLimit || 10,
+      used: 0,
+      remaining: window.WM_AI_CONFIG?.dailyLimit || 10,
+      cacheHit: false
+    };
+    if (!endpoint || !state.account) return fallback;
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ account: state.account })
+      });
+      const data = await response.json();
+      return response.ok && data?.ok ? { ...fallback, ...data, available: true } : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  async function requestDeepAi(mode, question, context) {
+    const endpoint = aiEndpoint('/chat');
+    if (!endpoint) {
+      return {
+        ok: false,
+        code: 'not_configured',
+        message: '深度 AI 服务尚未连接，当前可使用免费不限量功能。'
+      };
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(
+      () => controller.abort(),
+      window.WM_AI_CONFIG?.requestTimeoutMs || 45000
+    );
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          account: state.account,
+          mode,
+          question,
+          context: context.map((item) => ({
+            title: item.title,
+            snippet: item.snippet,
+            href: item.href,
+            badge: item.badge
+          }))
+        })
+      });
+      const data = await response.json();
+      return response.ok ? data : {
+        ok: false,
+        message: data?.message || 'AI 服务暂时不可用'
+      };
+    } catch (error) {
+      return {
+        ok: false,
+        message: error.name === 'AbortError' ? 'AI 响应超时，请稍后重试' : '无法连接 AI 服务'
+      };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  }
+
+  function renderAiAssistant() {
+    const app = document.getElementById('app');
+    const dailyLimit = window.WM_AI_CONFIG?.dailyLimit || 10;
+    document.title = 'AI 写作助教｜免费学习工具与深度问答';
+    app.innerHTML = `
+      <header class="people-hero ai-hero">
+        <div><h1>AI 写作助教</h1></div>
+        <div class="people-hero-badge">${dailyLimit} 次<br>每日额度</div>
+      </header>
+      <nav class="ai-layer-tabs" aria-label="AI 功能层级">
+        <button type="button" class="active" data-ai-tab="free">
+          <span>01</span><b>免费不限量</b><small>站内检索与写作模板</small>
+        </button>
+        <button type="button" data-ai-tab="deep">
+          <span>02</span><b>大模型深度服务</b><small>问答 · 批改 · 人物分析</small>
+        </button>
+      </nav>
+      <section class="ai-panel" id="aiFreePanel">
+        <div class="ai-panel-head">
+          <div><h2>免费不限量工具</h2></div>
+          <span class="ai-free-chip">永久免费 · 不计额度</span>
+        </div>
+        <div class="ai-free-tools">
+          <a href="search.html"><i>搜</i><b>全库搜索</b></a>
+          <a href="essay-bank.html"><i>题</i><b>作文题筛选</b></a>
+          <a href="rhetoric.html"><i>辞</i><b>修辞例句检索</b></a>
+          <a href="poetry.html"><i>诗</i><b>古诗词分类检索</b></a>
+          <a href="guide.html"><i>导</i><b>写作模板</b></a>
+          <a href="favorites.html"><i>藏</i><b>稍后再读与收藏</b></a>
+        </div>
+        <form class="ai-free-form" id="aiFreeForm">
+          <label><span>选择功能</span>
+            <select id="aiFreeMode">
+              <option value="search">素材与知识检索</option>
+              <option value="outline">审题与提纲模板</option>
+              <option value="structure">议论文结构模板</option>
+              <option value="paragraph">例段写作模板</option>
+              <option value="path">学习路径推荐</option>
+            </select>
+          </label>
+          <label class="ai-question-field"><span>输入主题或问题</span>
+            <input id="aiFreeQuery" type="search" autocomplete="off" placeholder="例如：科技创新、亲情与成长、雷军的关键选择、45°人生">
+          </label>
+          <button type="submit">立即生成 <b>→</b></button>
+        </form>
+        <div class="ai-quick-words">
+          ${['科技创新', '亲情与成长', '45°人生', '前额叶友好', '雷军', '古诗词'].map((word) => `<button type="button" data-ai-word="${word}">${word}</button>`).join('')}
+        </div>
+        <div class="ai-answer" id="aiFreeAnswer">
+          <div class="ai-answer-empty"><b>免费助手已就绪</b><span>输入一个主题，直接获得站内结果或写作模板。</span></div>
+        </div>
+      </section>
+      <section class="ai-panel" id="aiDeepPanel" hidden>
+        <div class="ai-panel-head">
+          <div><h2>大模型深度服务</h2></div>
+          <span class="ai-quota-chip" id="aiQuotaChip">每日 ${dailyLimit} 次</span>
+        </div>
+        <div class="ai-quota-board">
+          <div><b id="aiQuotaRemaining">${dailyLimit}</b><span>今日剩余</span></div>
+          <div><b id="aiQuotaUsed">0</b><span>今日已用</span></div>
+          <div><b>${dailyLimit}</b><span>每日额度</span></div>
+          <div><b>0 次</b><span>缓存命中扣除</span></div>
+        </div>
+        <div class="ai-service-state" id="aiServiceState">正在读取服务状态…</div>
+        <form class="ai-deep-form" id="aiDeepForm">
+          <div class="ai-deep-options">
+            <label><span>功能类型</span>
+              <select id="aiDeepMode">
+                <option value="qa">自由问答</option>
+                <option value="review">作文智能批改</option>
+                <option value="person">深度人物分析</option>
+              </select>
+            </label>
+            <span class="ai-char-count" id="aiDeepCount">0 / 3000</span>
+          </div>
+          <label><span>输入问题或粘贴作文</span>
+            <textarea id="aiDeepQuestion" maxlength="3000" rows="8" placeholder="自由问答：输入一个具体问题；作文批改：粘贴完整作文；人物分析：输入人物和写作方向。"></textarea>
+          </label>
+          <button type="submit" id="aiDeepSubmit">提交深度 AI <b>→</b></button>
+        </form>
+        <div class="ai-answer" id="aiDeepAnswer">
+          <div class="ai-answer-empty"><b>站内检索优先</b><span>系统会先查找站内素材；复杂问题才调用大模型。</span></div>
+        </div>
+      </section>
+      <section class="ai-usage-card">
+        <h2>额度与使用说明</h2>
+        <div class="ai-usage-grid">
+          <article><b>免费层</b><p>搜索、筛选、关联跳转、修辞与古诗词检索、审题与结构模板、例段模板、学习路径、收藏全部不限次数。</p></article>
+          <article><b>深度层</b><p>每个学生账号每日 ${dailyLimit} 次。相同问题由缓存直接返回时，不扣除当日次数。</p></article>
+          <article><b>站内优先</b><p>提问后先检索站内题库、人物、修辞、诗词和热点，只有站内结果不足时才调用大模型。</p></article>
+          <article><b>使用建议</b><p>作文批改一次粘贴完整作文；自由问答尽量包含人物、主题和具体写作任务，回答会更准确。</p></article>
+        </div>
+      </section>
+    `;
+
+    const freePanel = document.getElementById('aiFreePanel');
+    const deepPanel = document.getElementById('aiDeepPanel');
+    const freeAnswer = document.getElementById('aiFreeAnswer');
+    const freeMode = document.getElementById('aiFreeMode');
+    const freeQuery = document.getElementById('aiFreeQuery');
+    const deepAnswer = document.getElementById('aiDeepAnswer');
+    const deepQuestion = document.getElementById('aiDeepQuestion');
+    const deepMode = document.getElementById('aiDeepMode');
+    const deepSubmit = document.getElementById('aiDeepSubmit');
+    const deepCount = document.getElementById('aiDeepCount');
+
+    const renderFreeAnswer = (mode, query) => {
+      const answer = buildFreeAssistantAnswer(mode, query);
+      freeAnswer.innerHTML = `
+        <div class="ai-answer-head"><span>免费不限量</span><h3>${escapeHTML(answer.title)}</h3></div>
+        <div class="ai-template-grid">
+          ${answer.sections.map((section) => `
+            ${section.href ? `<a href="${section.href}">` : '<article>'}
+              <b>${escapeHTML(section.label)}</b>
+              <p>${escapeHTML(section.text)}</p>
+            ${section.href ? '</a>' : '</article>'}
+          `).join('')}
+        </div>
+        ${answer.results.length ? `
+          <div class="ai-result-list">
+            ${answer.results.map((item) => `
+              <a href="${escapeHTML(item.href)}">
+                <small>${escapeHTML(item.badge)}</small>
+                <b>${escapeHTML(item.title)}</b>
+                <span>${escapeHTML(shortenText(item.snippet, 120))}</span>
+              </a>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+    };
+
+    const updateQuota = (quota) => {
+      const limit = quota?.dailyLimit || dailyLimit;
+      const used = quota?.used || 0;
+      const remaining = quota?.remaining ?? Math.max(0, limit - used);
+      document.getElementById('aiQuotaChip').textContent = quota?.available
+        ? `今日剩余 ${remaining} / ${limit}`
+        : `每日 ${limit} 次 · 服务未连接`;
+      document.getElementById('aiQuotaRemaining').textContent = remaining;
+      document.getElementById('aiQuotaUsed').textContent = used;
+      document.getElementById('aiServiceState').textContent = quota?.available
+        ? '深度 AI 服务已连接，站内检索优先'
+        : '深度 AI 服务尚未连接；免费不限量功能可正常使用';
+    };
+
+    const switchTab = (tab) => {
+      state.aiTab = tab;
+      app.querySelectorAll('[data-ai-tab]').forEach((button) => {
+        button.classList.toggle('active', button.dataset.aiTab === tab);
+      });
+      freePanel.hidden = tab !== 'free';
+      deepPanel.hidden = tab !== 'deep';
+    };
+    app.querySelectorAll('[data-ai-tab]').forEach((button) => {
+      button.addEventListener('click', () => switchTab(button.dataset.aiTab));
+    });
+    app.querySelectorAll('[data-ai-word]').forEach((button) => {
+      button.addEventListener('click', () => {
+        freeQuery.value = button.dataset.aiWord;
+        freeQuery.focus();
+      });
+    });
+    document.getElementById('aiFreeForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const query = freeQuery.value.trim();
+      if (!query) {
+        freeQuery.focus();
+        return;
+      }
+      state.aiFreeMode = freeMode.value;
+      renderFreeAnswer(freeMode.value, query);
+    });
+    freeMode.addEventListener('change', () => {
+      if (freeQuery.value.trim()) renderFreeAnswer(freeMode.value, freeQuery.value.trim());
+    });
+    deepQuestion.addEventListener('input', () => {
+      deepCount.textContent = `${deepQuestion.value.length} / 3000`;
+    });
+    document.getElementById('aiDeepForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const question = deepQuestion.value.trim();
+      if (!question) {
+        deepQuestion.focus();
+        return;
+      }
+      deepSubmit.disabled = true;
+      deepSubmit.textContent = '正在处理…';
+      const context = localAssistantResults(question, 6);
+      deepAnswer.innerHTML = `
+        <div class="ai-answer-head"><span>站内检索优先</span><h3>正在整理相关内容</h3></div>
+        ${context.length ? `<div class="ai-result-list">${context.slice(0, 3).map((item) => `<a href="${escapeHTML(item.href)}"><small>${escapeHTML(item.badge)}</small><b>${escapeHTML(item.title)}</b></a>`).join('')}</div>` : ''}
+      `;
+      const result = await requestDeepAi(deepMode.value, question, context);
+      if (!result.ok) {
+        deepAnswer.innerHTML = `
+          <div class="ai-answer-head"><span>当前状态</span><h3>${escapeHTML(result.message || 'AI 服务暂时不可用')}</h3></div>
+          ${context.length ? `
+            <div class="ai-result-list">
+              ${context.map((item) => `<a href="${escapeHTML(item.href)}"><small>${escapeHTML(item.badge)}</small><b>${escapeHTML(item.title)}</b><span>${escapeHTML(shortenText(item.snippet, 120))}</span></a>`).join('')}
+            </div>
+          ` : ''}
+        `;
+      } else {
+        updateQuota(result.quota || state.aiQuota);
+        deepAnswer.innerHTML = `
+          <div class="ai-answer-head">
+            <span>${result.cached ? '缓存直接返回 · 不扣次数' : '大模型深度回答'}</span>
+            <h3>${escapeHTML(result.title || 'AI 写作建议')}</h3>
+          </div>
+          <pre class="ai-deep-response">${escapeHTML(result.answer || '')}</pre>
+          ${(result.sources || context).length ? `
+            <div class="ai-result-list">
+              ${(result.sources || context).map((item) => `<a href="${escapeHTML(item.href)}"><small>${escapeHTML(item.badge || '站内资料')}</small><b>${escapeHTML(item.title)}</b></a>`).join('')}
+            </div>
+          ` : ''}
+        `;
+      }
+      deepSubmit.disabled = false;
+      deepSubmit.innerHTML = '提交深度 AI <b>→</b>';
+    });
+
+    fetchAiQuota().then((quota) => {
+      state.aiQuota = quota;
+      updateQuota(quota);
+    });
+    if (!Array.isArray(window.ENTREPRENEURS) || !state.entrepreneurs.length) {
+      loadScriptOnce('entrepreneurs-data.js?v=20261223-27', 'ENTREPRENEURS')
+        .then(() => {
+          state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
+          state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
+        })
+        .catch(() => {});
+    }
+    updateFavoriteButtons();
+  }
+
   function renderPoetry() {
     const app = document.getElementById('app');
     const params = new URLSearchParams(location.search);
@@ -12778,10 +13242,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v46';
+      const cacheKey = 'wm_portal_bundle_v47';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-26');
+        const response = await fetch('portal-bundle.js?v=20261223-27');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
