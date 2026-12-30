@@ -7394,6 +7394,10 @@ window.EXAMPLE_ESSAYS = [
 
   window.WM_AI_CONFIG = {
     endpoint: 'https://wm-ai-assistant.pages.dev/api/ai',
+    endpoints: [
+      'https://wm-ai-assistant.pages.dev/api/ai',
+      'https://wm-ai-assistant.sent-note.workers.dev'
+    ],
     dailyLimit: 10,
     requestTimeoutMs: 120000
   };
@@ -7478,6 +7482,7 @@ window.EXAMPLE_ESSAYS = [
   let routeProgress = null;
   let routeHideTimer = null;
   let entrepreneurScriptPromise = null;
+  let aiReconnectTimer = null;
 
   function safeExternalUrl(value) {
     try {
@@ -7527,7 +7532,7 @@ window.EXAMPLE_ESSAYS = [
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-33', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -9279,7 +9284,7 @@ window.EXAMPLE_ESSAYS = [
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-33', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -9287,7 +9292,7 @@ window.EXAMPLE_ESSAYS = [
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-33', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -9842,7 +9847,7 @@ window.EXAMPLE_ESSAYS = [
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-33', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -12575,79 +12580,127 @@ window.EXAMPLE_ESSAYS = [
     };
   }
 
-  function aiEndpoint(path) {
-    const endpoint = String(window.WM_AI_CONFIG?.endpoint || '').trim().replace(/\/+$/, '');
-    return endpoint ? `${endpoint}${path}` : '';
+  function aiEndpoints(path) {
+    const config = window.WM_AI_CONFIG || {};
+    const bases = Array.isArray(config.endpoints) && config.endpoints.length
+      ? config.endpoints
+      : [config.endpoint];
+    return bases
+      .map((endpoint) => String(endpoint || '').trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+      .map((endpoint) => `${endpoint}${path}`);
   }
 
   async function fetchAiQuota() {
-    const endpoint = aiEndpoint('/status');
-    const fallback = {
+    const endpoints = aiEndpoints('/status');
+    const baseFallback = {
       available: false,
+      degraded: false,
       dailyLimit: window.WM_AI_CONFIG?.dailyLimit || 10,
       used: 0,
       remaining: window.WM_AI_CONFIG?.dailyLimit || 10,
       cacheHit: false
     };
-    if (!endpoint || !state.account) return fallback;
+    const cacheKey = `wm_ai_quota_v1_${state.account || ''}`;
+    let lastKnown = null;
     try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ account: state.account })
-      });
-      const data = await response.json();
-      return response.ok && data?.ok ? { ...fallback, ...data, available: true } : fallback;
+      lastKnown = JSON.parse(localStorage.getItem(cacheKey) || 'null');
     } catch {
-      return fallback;
+      lastKnown = null;
     }
+    if (!endpoints.length || !state.account) return baseFallback;
+    for (const endpoint of endpoints) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), 6000);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify({ account: state.account })
+          });
+          const data = await response.json();
+          if (response.ok && data?.ok) {
+            const quota = { ...baseFallback, ...data, available: true, degraded: false, endpoint };
+            try {
+              localStorage.setItem(cacheKey, JSON.stringify({ ...quota, savedAt: Date.now() }));
+            } catch {
+              // 本地状态不可用时仍以云端状态为准。
+            }
+            return quota;
+          }
+        } catch {
+          // 自动尝试下一个接口。
+        } finally {
+          window.clearTimeout(timer);
+        }
+      }
+    }
+    return lastKnown
+      ? { ...baseFallback, ...lastKnown, available: true, degraded: true }
+      : { ...baseFallback, degraded: true };
   }
 
   async function requestDeepAi(mode, question, context, minChars) {
-    const endpoint = aiEndpoint('/chat');
-    if (!endpoint) {
+    const endpoints = aiEndpoints('/chat');
+    if (!endpoints.length) {
       return {
         ok: false,
         code: 'not_configured',
         message: '深度 AI 服务尚未连接，当前可使用免费不限量功能。'
       };
     }
-    const controller = new AbortController();
-    const timer = window.setTimeout(
-      () => controller.abort(),
-      window.WM_AI_CONFIG?.requestTimeoutMs || 120000
-    );
-    try {
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: controller.signal,
-        body: JSON.stringify({
-          account: state.account,
-          mode,
-          question,
-          minChars,
-          context: context.map((item) => ({
-            title: item.title,
-            snippet: String(item.snippet || '').slice(0, 220),
-            href: item.href,
-            badge: item.badge
-          }))
-        })
-      });
-      const data = await response.json();
-      return response.ok ? data : {
-        ok: false,
-        message: data?.message || 'AI 服务暂时不可用'
-      };
-    } catch (error) {
-      return {
-        ok: false,
-        message: error.name === 'AbortError' ? 'AI 响应超时，请稍后重试' : '无法连接 AI 服务'
-      };
-    } finally {
-      window.clearTimeout(timer);
+    const payload = JSON.stringify({
+      account: state.account,
+      mode,
+      question,
+      minChars,
+      context: context.map((item) => ({
+        title: item.title,
+        snippet: String(item.snippet || '').slice(0, 220),
+        href: item.href,
+        badge: item.badge
+      }))
+    });
+    const totalTimeout = window.WM_AI_CONFIG?.requestTimeoutMs || 150000;
+    const attemptTimeout = Math.max(45000, Math.min(75000, Math.floor(totalTimeout / endpoints.length)));
+    let lastResult = null;
+    for (const endpoint of endpoints) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => controller.abort(), attemptTimeout);
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: payload
+          });
+          const data = await response.json();
+          if (response.ok && data?.ok) return data;
+          lastResult = {
+            ok: false,
+            code: data?.code || '',
+            message: data?.message || 'AI 服务暂时不可用'
+          };
+          if (response.status === 429 || data?.code === 'daily_limit_reached') return lastResult;
+        } catch (error) {
+          lastResult = {
+            ok: false,
+            message: error.name === 'AbortError'
+              ? 'AI 响应超时，系统正在自动重连，请稍后重试'
+              : '网络连接波动，系统正在切换备用接口'
+          };
+        } finally {
+          window.clearTimeout(timer);
+        }
+      }
     }
+    return lastResult || {
+      ok: false,
+      message: 'AI 服务正在自动重连，请稍后重试'
+    };
   }
 
   function renderAiAssistant() {
@@ -12705,7 +12758,7 @@ window.EXAMPLE_ESSAYS = [
       <section class="ai-panel" id="aiDeepPanel" hidden>
         <div class="ai-panel-head">
           <div><h2>大模型深度服务</h2></div>
-          <span class="ai-quota-chip" id="aiQuotaChip">每日 ${dailyLimit} 次</span>
+          <span class="ai-quota-chip" id="aiQuotaChip">正在检测连接…</span>
         </div>
         <div class="ai-quota-board">
           <div><b id="aiQuotaRemaining">${dailyLimit}</b><span>今日剩余</span></div>
@@ -12713,7 +12766,7 @@ window.EXAMPLE_ESSAYS = [
           <div><b>${dailyLimit}</b><span>每日额度</span></div>
           <div><b>0 次</b><span>缓存命中扣除</span></div>
         </div>
-        <div class="ai-service-state" id="aiServiceState">正在读取服务状态…</div>
+        <div class="ai-service-state" id="aiServiceState">正在检测 AI 服务连接…</div>
         <form class="ai-deep-form" id="aiDeepForm">
           <div class="ai-deep-options">
             <label><span>功能类型</span>
@@ -12787,17 +12840,30 @@ window.EXAMPLE_ESSAYS = [
     };
 
     const updateQuota = (quota) => {
+      window.clearTimeout(aiReconnectTimer);
       const limit = quota?.dailyLimit || dailyLimit;
       const used = quota?.used || 0;
       const remaining = quota?.remaining ?? Math.max(0, limit - used);
-      document.getElementById('aiQuotaChip').textContent = quota?.available
+      document.getElementById('aiQuotaChip').textContent = quota?.available && !quota?.degraded
         ? `今日剩余 ${remaining} / ${limit}`
-        : `每日 ${limit} 次 · 服务未连接`;
+        : quota?.available
+          ? `今日剩余 ${remaining} / ${limit} · 自动重连中`
+          : `每日 ${limit} 次 · 自动检测中`;
       document.getElementById('aiQuotaRemaining').textContent = remaining;
       document.getElementById('aiQuotaUsed').textContent = used;
-      document.getElementById('aiServiceState').textContent = quota?.available
+      document.getElementById('aiServiceState').textContent = quota?.available && !quota?.degraded
         ? '深度 AI 服务已连接，站内检索优先'
-        : '深度 AI 服务尚未连接；免费不限量功能可正常使用';
+        : quota?.available
+          ? '主接口连接波动，已切换备用线路并自动重连'
+          : '网络连接波动，系统每 8 秒自动重连；免费不限量功能可正常使用';
+      if (!quota?.available || quota?.degraded) {
+        aiReconnectTimer = window.setTimeout(async () => {
+          if (PAGE !== 'aiAssistant') return;
+          const nextQuota = await fetchAiQuota();
+          if (nextQuota.available && !nextQuota.degraded) state.aiQuota = nextQuota;
+          updateQuota(nextQuota);
+        }, 8000);
+      }
     };
 
     const switchTab = (tab) => {
@@ -12887,7 +12953,7 @@ window.EXAMPLE_ESSAYS = [
       updateQuota(quota);
     });
     if (!Array.isArray(window.ENTREPRENEURS) || !state.entrepreneurs.length) {
-      loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS')
+      loadScriptOnce('entrepreneurs-data.js?v=20261223-33', 'ENTREPRENEURS')
         .then(() => {
           state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
           state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -13253,10 +13319,10 @@ window.EXAMPLE_ESSAYS = [
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v52';
+      const cacheKey = 'wm_portal_bundle_v53';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-32');
+        const response = await fetch('portal-bundle.js?v=20261223-33');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
