@@ -126,7 +126,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1878,7 +1878,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1886,7 +1886,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2441,7 +2441,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -5202,7 +5202,7 @@
     }
   }
 
-  async function requestDeepAi(mode, question, context) {
+  async function requestDeepAi(mode, question, context, minChars) {
     const endpoint = aiEndpoint('/chat');
     if (!endpoint) {
       return {
@@ -5225,6 +5225,7 @@
           account: state.account,
           mode,
           question,
+          minChars,
           context: context.map((item) => ({
             title: item.title,
             snippet: String(item.snippet || '').slice(0, 220),
@@ -5321,6 +5322,9 @@
                 <option value="person">深度人物分析</option>
               </select>
             </label>
+            <label><span>目标字数</span>
+              <input id="aiMinChars" type="number" min="100" max="3000" step="100" value="800" inputmode="numeric">
+            </label>
             <span class="ai-char-count" id="aiDeepCount">0 / 3000</span>
           </div>
           <label><span>输入问题或粘贴作文</span>
@@ -5336,7 +5340,7 @@
         <h2>额度与使用说明</h2>
         <div class="ai-usage-grid">
           <article><b>免费层</b><p>搜索、筛选、关联跳转、修辞与古诗词检索、审题与结构模板、例段模板、学习路径、收藏全部不限次数。</p></article>
-          <article><b>深度层</b><p>每个学生账号每日 ${dailyLimit} 次。相同问题由缓存直接返回时，不扣除当日次数。</p></article>
+          <article><b>字数保证</b><p>可设置 100—3000 字目标；系统会实际计数，不足时自动续写，达标后才扣额度并返回。</p></article>
           <article><b>站内优先</b><p>提问后先检索站内题库、人物、修辞、诗词和热点，只有站内结果不足时才调用大模型。</p></article>
           <article><b>使用建议</b><p>作文批改一次粘贴完整作文；自由问答尽量包含人物、主题和具体写作任务，回答会更准确。</p></article>
         </div>
@@ -5351,6 +5355,7 @@
     const deepAnswer = document.getElementById('aiDeepAnswer');
     const deepQuestion = document.getElementById('aiDeepQuestion');
     const deepMode = document.getElementById('aiDeepMode');
+    const deepMinChars = document.getElementById('aiMinChars');
     const deepSubmit = document.getElementById('aiDeepSubmit');
     const deepCount = document.getElementById('aiDeepCount');
 
@@ -5437,11 +5442,17 @@
       deepSubmit.disabled = true;
       deepSubmit.textContent = '正在处理…';
       const context = localAssistantResults(question, 3);
+      const questionCount = [...question.matchAll(/(\d{2,4})\s*(?:字|个汉字)/g)]
+        .map((match) => Number(match[1]))
+        .filter((value) => value >= 100);
+      const minChars = questionCount.length
+        ? Math.min(3000, Math.max(...questionCount))
+        : Math.max(100, Math.min(3000, Number(deepMinChars.value || 800)));
       deepAnswer.innerHTML = `
-        <div class="ai-answer-head"><span>站内检索优先</span><h3>正在整理相关内容</h3></div>
+        <div class="ai-answer-head"><span>站内检索优先 · 目标不少于 ${minChars} 字</span><h3>正在整理相关内容</h3></div>
         ${context.length ? `<div class="ai-result-list">${context.slice(0, 3).map((item) => `<a href="${escapeHTML(item.href)}"><small>${escapeHTML(item.badge)}</small><b>${escapeHTML(item.title)}</b></a>`).join('')}</div>` : ''}
       `;
-      const result = await requestDeepAi(deepMode.value, question, context);
+      const result = await requestDeepAi(deepMode.value, question, context, minChars);
       if (!result.ok) {
         deepAnswer.innerHTML = `
           <div class="ai-answer-head"><span>当前状态</span><h3>${escapeHTML(result.message || 'AI 服务暂时不可用')}</h3></div>
@@ -5455,7 +5466,7 @@
         updateQuota(result.quota || state.aiQuota);
         deepAnswer.innerHTML = `
           <div class="ai-answer-head">
-            <span>${result.cached ? '缓存直接返回 · 不扣次数' : '大模型深度回答'}</span>
+            <span>${result.cached ? '缓存直接返回 · 不扣次数' : '大模型深度回答'}${result.charCount ? ` · 实际 ${result.charCount} 字` : ''}${result.minChars ? ` · 要求不少于 ${result.minChars} 字` : ''}</span>
             <h3>${escapeHTML(result.title || 'AI 写作建议')}</h3>
           </div>
           <pre class="ai-deep-response">${escapeHTML(result.answer || '')}</pre>
@@ -5475,7 +5486,7 @@
       updateQuota(quota);
     });
     if (!Array.isArray(window.ENTREPRENEURS) || !state.entrepreneurs.length) {
-      loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS')
+      loadScriptOnce('entrepreneurs-data.js?v=20261223-32', 'ENTREPRENEURS')
         .then(() => {
           state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
           state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -5841,10 +5852,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v51';
+      const cacheKey = 'wm_portal_bundle_v52';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-31');
+        const response = await fetch('portal-bundle.js?v=20261223-32');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);

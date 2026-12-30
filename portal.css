@@ -15255,6 +15255,106 @@ body[data-page="aiAssistant"] .page-main {
   }
 }
 
+/* Card system for remaining content modules */
+.guide-toc,
+.guide-section,
+.about-card,
+.about-stat,
+.source-item,
+.rhetoric-definition,
+.rhetoric-example,
+.rhetoric-model,
+.rhetoric-boundary,
+.monthly-fact-block,
+.monthly-model-block,
+.monthly-prompt-block,
+.detail-guide-card,
+.thinking-question-grid > div,
+.detail-example-block,
+.example-sentence-card,
+.article-prompt,
+.source-row,
+.quote-hero-main,
+.quote-hero-side,
+.guide-links-row a,
+.related-card,
+.fact-list li,
+.writing-step,
+.quick-entry,
+.source-accordion > details {
+  border: 1px solid var(--v2-line) !important;
+  border-radius: 15px !important;
+  background: rgba(255, 255, 255, .93) !important;
+  box-shadow: 0 6px 17px rgba(29, 40, 45, .055) !important;
+}
+
+.guide-section,
+.about-card,
+.rhetoric-definition,
+.rhetoric-example,
+.rhetoric-model,
+.rhetoric-boundary,
+.monthly-fact-block,
+.monthly-model-block,
+.monthly-prompt-block {
+  padding: clamp(15px, 2vw, 22px) !important;
+}
+
+.guide-toc {
+  padding: 19px 15px !important;
+}
+
+.about-grid,
+.guide-grid,
+.rhetoric-grid,
+.quote-grid,
+.monthly-editorial-list,
+.source-accordion,
+.related-grid {
+  align-items: stretch;
+}
+
+.about-card,
+.guide-section,
+.rhetoric-card,
+.quote-card,
+.monthly-material-card {
+  height: 100%;
+}
+
+.detail-guide-card,
+.example-sentence-card,
+.detail-example-block,
+.article-prompt,
+.source-row {
+  padding: 14px 16px !important;
+}
+
+.article-section h2 {
+  margin-bottom: 13px;
+}
+
+.ai-deep-options label:nth-child(2) {
+  width: 145px;
+  flex: 0 0 auto;
+}
+
+.ai-deep-options input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #d6dde0;
+  border-radius: 10px;
+  color: #2e383d;
+  background: #fff;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .ai-deep-options label:nth-child(2) {
+    width: 100%;
+  }
+}
+
 /* Deferred rendering keeps long pages responsive */
 .home-block,
 .live-news-group,
