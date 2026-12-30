@@ -1,0 +1,14 @@
+name = "wm-ai-assistant"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-29"
+
+[vars]
+DAILY_LIMIT = "10"
+AI_MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "AI_KV"
+id = "ecdd07e9baf44b008ba6726f3bbea4f8"
