@@ -126,7 +126,7 @@
 
   async function ensureRouteDependencies(page) {
     if (['favorites', 'entrepreneurs', 'entrepreneur'].includes(page)) {
-      await loadScriptOnce('entrepreneurs-data.js?v=20261223-30', 'ENTREPRENEURS');
+      await loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS');
       if (Array.isArray(window.ENTREPRENEURS)) {
         state.entrepreneurs = window.ENTREPRENEURS;
         state.entrepreneurMap = new Map(
@@ -1878,7 +1878,7 @@
           ['favorites', 'entrepreneurs', 'entrepreneur'].includes(page) &&
           !Array.isArray(window.ENTREPRENEURS)
         ) {
-          loadScriptOnce('entrepreneurs-data.js?v=20261223-30', 'ENTREPRENEURS').catch(() => {});
+          loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS').catch(() => {});
         }
       } catch {
         // 忽略异常链接。
@@ -1886,7 +1886,7 @@
     });
     const prefetchEntrepreneurs = () => {
       if (!Array.isArray(window.ENTREPRENEURS)) {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-30', 'ENTREPRENEURS').catch(() => {});
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS').catch(() => {});
       }
     };
     if ('requestIdleCallback' in window) {
@@ -2441,7 +2441,7 @@
     renderExperience();
     if (!state.entrepreneurs.length) {
       window.setTimeout(() => {
-        loadScriptOnce('entrepreneurs-data.js?v=20261223-30', 'ENTREPRENEURS')
+        loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS')
           .then(() => {
             state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
             state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -5227,7 +5227,7 @@
           question,
           context: context.map((item) => ({
             title: item.title,
-            snippet: item.snippet,
+            snippet: String(item.snippet || '').slice(0, 220),
             href: item.href,
             badge: item.badge
           }))
@@ -5436,7 +5436,7 @@
       }
       deepSubmit.disabled = true;
       deepSubmit.textContent = '正在处理…';
-      const context = localAssistantResults(question, 6);
+      const context = localAssistantResults(question, 3);
       deepAnswer.innerHTML = `
         <div class="ai-answer-head"><span>站内检索优先</span><h3>正在整理相关内容</h3></div>
         ${context.length ? `<div class="ai-result-list">${context.slice(0, 3).map((item) => `<a href="${escapeHTML(item.href)}"><small>${escapeHTML(item.badge)}</small><b>${escapeHTML(item.title)}</b></a>`).join('')}</div>` : ''}
@@ -5475,7 +5475,7 @@
       updateQuota(quota);
     });
     if (!Array.isArray(window.ENTREPRENEURS) || !state.entrepreneurs.length) {
-      loadScriptOnce('entrepreneurs-data.js?v=20261223-30', 'ENTREPRENEURS')
+      loadScriptOnce('entrepreneurs-data.js?v=20261223-31', 'ENTREPRENEURS')
         .then(() => {
           state.entrepreneurs = Array.isArray(window.ENTREPRENEURS) ? window.ENTREPRENEURS : [];
           state.entrepreneurMap = new Map(state.entrepreneurs.map((entry) => [entry.id, entry]));
@@ -5841,10 +5841,10 @@
 
     // 封面出现后即在后台预取学习资料包，学生输入账号密码期间完成下载与解压。
     const preloadProtectedBundle = async () => {
-      const cacheKey = 'wm_portal_bundle_v50';
+      const cacheKey = 'wm_portal_bundle_v51';
       try {
         if (sessionStorage.getItem(cacheKey)) return;
-        const response = await fetch('portal-bundle.js?v=20261223-30');
+        const response = await fetch('portal-bundle.js?v=20261223-31');
         if (!response.ok) return;
         const source = await response.text();
         sessionStorage.setItem(cacheKey, source);
