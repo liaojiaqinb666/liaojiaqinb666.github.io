@@ -154,18 +154,33 @@ function extractModelText(result) {
 }
 
 async function callRawModel(env, messages, maxTokens) {
-  const model = env.AI_MODEL || '@cf/openai/gpt-oss-20b';
-
   if (env.AI) {
-    const result = await env.AI.run(model, {
-      messages,
-      max_tokens: maxTokens,
-      temperature: 0.3
-    });
-    return extractModelText(result);
+    const models = [
+      env.AI_MODEL || '@cf/openai/gpt-oss-20b',
+      env.AI_FALLBACK_MODEL || '@cf/meta/llama-4-scout-17b-16e-instruct',
+      '@cf/meta/llama-4-scout-17b-16e-instruct',
+      '@cf/mistralai/mistral-small-3.1-24b-instruct'
+    ].filter((model, index, list) => model && list.indexOf(model) === index);
+    let lastError = null;
+    for (const model of models) {
+      try {
+        const result = await env.AI.run(model, {
+          messages,
+          max_tokens: maxTokens,
+          temperature: 0.3
+        });
+        const text = extractModelText(result);
+        if (text) return text;
+        lastError = new Error(`empty-model-response:${model}`);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw lastError || new Error('all-workers-ai-models-failed');
   }
 
   if (env.AI_PROVIDER_URL && env.AI_PROVIDER_KEY) {
+    const model = env.AI_MODEL || 'gpt-4o-mini';
     const response = await fetch(`${env.AI_PROVIDER_URL.replace(/\/+$/, '')}/chat/completions`, {
       method: 'POST',
       headers: {

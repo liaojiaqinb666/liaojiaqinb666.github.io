@@ -5,6 +5,7 @@ compatibility_date = "2026-12-29"
 [vars]
 DAILY_LIMIT = "10"
 AI_MODEL = "@cf/openai/gpt-oss-20b"
+AI_FALLBACK_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 
 [ai]
 binding = "AI"
