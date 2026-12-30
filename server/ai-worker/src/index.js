@@ -112,7 +112,7 @@ async function callModel(env, mode, question, context) {
     { role: 'system', content: systemPrompt(mode, context) },
     { role: 'user', content: question }
   ];
-  const model = env.AI_MODEL || '@cf/meta/llama-3.1-8b-instruct';
+  const model = env.AI_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1214';
 
   if (env.AI) {
     const result = await env.AI.run(model, {
@@ -165,6 +165,7 @@ async function handleChat(request, env) {
 
   const context = sanitizeContext(body.context);
   const cacheKey = `cache:${await hashText(JSON.stringify({
+    model: env.AI_MODEL || '@cf/deepseek-ai/deepseek-v4.1-flash-1214',
     mode,
     question,
     context: context.map((entry) => entry.href || entry.title)
@@ -212,6 +213,7 @@ async function handleChat(request, env) {
       quota: updatedQuota
     }, 200, request);
   } catch (error) {
+    console.error('AI_SERVICE_ERROR', error?.message || String(error));
     const notConfigured = String(error.message || '').includes('not-configured');
     return json({
       ok: false,
@@ -233,8 +235,12 @@ export default {
     if (request.method !== 'POST') {
       return json({ ok: false, message: '仅支持 POST' }, 405, request);
     }
-    if (url.pathname === '/status') return handleStatus(request, env);
-    if (url.pathname === '/chat') return handleChat(request, env);
+    if (url.pathname === '/status' || url.pathname === '/api/ai/status') {
+      return handleStatus(request, env);
+    }
+    if (url.pathname === '/chat' || url.pathname === '/api/ai/chat') {
+      return handleChat(request, env);
+    }
     return json({ ok: false, message: '接口不存在' }, 404, request);
   }
 };
