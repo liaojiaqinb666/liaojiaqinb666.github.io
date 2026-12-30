@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const CACHE_KEY = 'wm_portal_bundle_v49';
+  const CACHE_KEY = 'wm_portal_bundle_v50';
   const account = (sessionStorage.getItem('wm_portal_account') || '学生账号')
     .replace(/[<>&"']/g, '');
   const directoryGroups = [
@@ -103,7 +103,7 @@
     }
 
     if (!source) {
-      const response = await fetch('portal-bundle.js?v=20261223-29', {
+      const response = await fetch('portal-bundle.js?v=20261223-30', {
         credentials: 'include'
       });
       if (!response.ok) throw new Error('资料包加载失败');
