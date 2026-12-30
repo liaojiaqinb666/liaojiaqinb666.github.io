@@ -42,5 +42,5 @@ wrangler secret put AI_PROVIDER_KEY
 
 ```toml
 AI_PROVIDER_URL = "https://服务商接口地址"
-AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+AI_MODEL = "@cf/openai/gpt-oss-20b"
 ```

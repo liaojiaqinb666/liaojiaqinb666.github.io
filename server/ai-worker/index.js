@@ -107,12 +107,38 @@ function systemPrompt(mode, context) {
   ].join('\n');
 }
 
+function extractModelText(result) {
+  if (typeof result === 'string') return result.trim();
+  if (!result || typeof result !== 'object') return '';
+  const candidates = [
+    result.choices?.[0]?.message?.content,
+    result.choices?.[0]?.text,
+    result.response?.choices?.[0]?.message?.content,
+    result.response?.content,
+    result.response,
+    result.result?.response,
+    result.message?.content,
+    result.output_text
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+    if (Array.isArray(candidate)) {
+      const text = candidate
+        .map((part) => typeof part === 'string' ? part : part?.text || part?.content || '')
+        .join('')
+        .trim();
+      if (text) return text;
+    }
+  }
+  return '';
+}
+
 async function callModel(env, mode, question, context) {
   const messages = [
     { role: 'system', content: systemPrompt(mode, context) },
     { role: 'user', content: question }
   ];
-  const model = env.AI_MODEL || '@cf/meta/llama-4-scout-17b-16e-instruct';
+  const model = env.AI_MODEL || '@cf/openai/gpt-oss-20b';
 
   if (env.AI) {
     const result = await env.AI.run(model, {
@@ -120,7 +146,7 @@ async function callModel(env, mode, question, context) {
       max_tokens: 900,
       temperature: 0.3
     });
-    return String(result?.response || result?.result || result || '').trim();
+    return extractModelText(result);
   }
 
   if (env.AI_PROVIDER_URL && env.AI_PROVIDER_KEY) {
@@ -139,7 +165,7 @@ async function callModel(env, mode, question, context) {
     });
     if (!response.ok) throw new Error(`provider-${response.status}`);
     const data = await response.json();
-    return String(data?.choices?.[0]?.message?.content || '').trim();
+    return extractModelText(data);
   }
 
   throw new Error('ai-binding-not-configured');
@@ -165,7 +191,7 @@ async function handleChat(request, env) {
 
   const context = sanitizeContext(body.context);
   const cacheKey = `cache:${await hashText(JSON.stringify({
-    model: env.AI_MODEL || '@cf/meta/llama-4-scout-17b-16e-instruct',
+    model: env.AI_MODEL || '@cf/openai/gpt-oss-20b',
     mode,
     question,
     context: context.map((entry) => entry.href || entry.title)
