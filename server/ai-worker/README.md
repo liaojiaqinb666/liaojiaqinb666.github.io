@@ -42,5 +42,5 @@ wrangler secret put AI_PROVIDER_KEY
 
 ```toml
 AI_PROVIDER_URL = "https://服务商接口地址"
-AI_MODEL = "低成本的模型名称"
+AI_MODEL = "@cf/deepseek-ai/deepseek-v4.1-flash-1214"
 ```
