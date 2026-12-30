@@ -83,24 +83,44 @@ function sanitizeContext(value) {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 6).map((entry) => ({
     title: String(entry?.title || '').slice(0, 100),
-    snippet: String(entry?.snippet || '').slice(0, 500),
+    snippet: String(entry?.snippet || '').slice(0, 300),
     href: String(entry?.href || '').slice(0, 200),
     badge: String(entry?.badge || '').slice(0, 40)
   })).filter((entry) => entry.title);
 }
 
-function systemPrompt(mode, context) {
+function countTextChars(value) {
+  return Array.from(String(value || '').replace(/\s+/g, '')).length;
+}
+
+function requestedMinChars(body, question) {
+  const explicit = Number(body?.minChars || 0);
+  if (Number.isFinite(explicit) && explicit >= 100) {
+    return Math.min(3000, Math.floor(explicit));
+  }
+  const matches = [...String(question || '').matchAll(/(\d{2,4})\s*(?:字|个汉字)/g)]
+    .map((match) => Number(match[1]))
+    .filter((value) => Number.isFinite(value) && value >= 100);
+  return matches.length ? Math.min(3000, Math.max(...matches)) : 0;
+}
+
+function systemPrompt(mode, context, minChars = 0) {
   const contextText = context.length
     ? context.map((entry, index) => `${index + 1}. ${entry.badge}｜${entry.title}：${entry.snippet}`).join('\n')
     : '站内没有检索到直接相关内容。';
   const modeRule = {
-    qa: '回答具体问题。先给结论，再给两到四个分析层次，最后给可执行的写作建议。',
-    review: '按“总分、立意、结构、论据、语言、修改建议”六部分批改，保留学生原意，不直接代写整篇作文。',
-    person: '分析人物必须区分可核验事实、关键选择、代价、争议与写作角度，不得编造经历或引语。'
+    qa: '回答具体问题。使用“## 结论、## 分析层次、## 写作建议、## 可模仿示例”的清晰层次；若用户要求写作文或范文，必须输出标题、开头、若干正文段和结尾，不得只给提纲。',
+    review: '严格按“## 总分、## 立意分析、## 结构与段落、## 论据与论证、## 语言表达、## 逐条修改建议、## 修改示例”七部分批改，保留学生原意。',
+    person: '按“## 核心判断、## 可核验事实、## 关键选择与代价、## 争议边界、## 可迁移写作角度、## 例段”分析人物，不得编造经历或引语。'
   }[mode] || '提供清晰、具体、适合中职生理解的中文回答。';
+  const lengthRule = minChars
+    ? `硬性字数要求：回答去除空白后的字符数不得少于 ${minChars} 字。必须完整展开所有要点，禁止写“自行补充”“由于篇幅限制省略”等语句。`
+    : '回答应当内容充分，不得只写一两句话或空泛提纲。';
   return [
     '你是“文脉商声”的高中语文写作助教。',
     modeRule,
+    '输出必须有条理、有层次：使用 Markdown 小标题、编号列表和必要的段落。',
+    lengthRule,
     '优先使用下面的站内检索结果。引用站内资料时写明标题；没有依据的内容要明确说明不确定。',
     '回答禁止空喊口号，尽量给出人物选择、现实条件、反方观点和表达示例。',
     `站内检索结果：\n${contextText}`
@@ -133,17 +153,13 @@ function extractModelText(result) {
   return '';
 }
 
-async function callModel(env, mode, question, context) {
-  const messages = [
-    { role: 'system', content: systemPrompt(mode, context) },
-    { role: 'user', content: question }
-  ];
+async function callRawModel(env, messages, maxTokens) {
   const model = env.AI_MODEL || '@cf/openai/gpt-oss-20b';
 
   if (env.AI) {
     const result = await env.AI.run(model, {
       messages,
-      max_tokens: 900,
+      max_tokens: maxTokens,
       temperature: 0.3
     });
     return extractModelText(result);
@@ -160,7 +176,7 @@ async function callModel(env, mode, question, context) {
         model,
         messages,
         temperature: 0.3,
-        max_tokens: 900
+        max_tokens: maxTokens
       })
     });
     if (!response.ok) throw new Error(`provider-${response.status}`);
@@ -169,6 +185,54 @@ async function callModel(env, mode, question, context) {
   }
 
   throw new Error('ai-binding-not-configured');
+}
+
+function maxTokensFor(minChars) {
+  return Math.min(4096, Math.max(1800, Math.ceil(minChars * 1.8) + 700));
+}
+
+async function generateRequiredAnswer(env, mode, question, context, minChars) {
+  let combined = await callRawModel(
+    env,
+    [
+      { role: 'system', content: systemPrompt(mode, context, minChars) },
+      { role: 'user', content: question }
+    ],
+    maxTokensFor(minChars)
+  );
+  if (!combined) return '';
+  if (!minChars) return combined.trim();
+
+  for (let attempt = 0; attempt < 3 && countTextChars(combined) < minChars; attempt += 1) {
+    const currentCount = countTextChars(combined);
+    const remaining = minChars - currentCount;
+    const tail = combined.slice(-1400);
+    const continuation = await callRawModel(
+      env,
+      [
+        {
+          role: 'system',
+          content: systemPrompt(mode, context, remaining)
+        },
+        {
+          role: 'user',
+          content: [
+            `已有回答目前约 ${currentCount} 字，还差至少 ${remaining} 字。`,
+            '请紧接已有内容继续写，保持相同结构层次，不得重复前文，不得写省略提示。',
+            `前文末尾：\n${tail}`
+          ].join('\n')
+        }
+      ],
+      maxTokensFor(remaining)
+    );
+    if (!continuation) throw new Error('empty-continuation-response');
+    combined = `${combined.trim()}\n\n${continuation.trim()}`;
+  }
+
+  if (countTextChars(combined) < minChars) {
+    throw new Error(`length-not-satisfied:${countTextChars(combined)}/${minChars}`);
+  }
+  return combined.trim();
 }
 
 async function handleStatus(request, env) {
@@ -188,12 +252,14 @@ async function handleChat(request, env) {
   const question = normalizeQuestion(body.question);
   if (!question) return json({ ok: false, message: '请输入问题' }, 400, request);
   if (question.length > 3000) return json({ ok: false, message: '内容不能超过 3000 字' }, 400, request);
+  const minChars = requestedMinChars(body, question);
 
   const context = sanitizeContext(body.context);
   const cacheKey = `cache:${await hashText(JSON.stringify({
     model: env.AI_MODEL || '@cf/openai/gpt-oss-20b',
     mode,
     question,
+    minChars,
     context: context.map((entry) => entry.href || entry.title)
   }))}`;
   const cached = await env.AI_KV.get(cacheKey, 'json');
@@ -203,6 +269,8 @@ async function handleChat(request, env) {
       cached: true,
       title: cached.title,
       answer: cached.answer,
+      minChars,
+      charCount: countTextChars(cached.answer),
       sources: context,
       quota: await readQuota(env, account)
     }, 200, request);
@@ -219,8 +287,9 @@ async function handleChat(request, env) {
   }
 
   try {
-    const answer = await callModel(env, mode, question, context);
+    const answer = await generateRequiredAnswer(env, mode, question, context, minChars);
     if (!answer) throw new Error('empty-model-response');
+    const charCount = countTextChars(answer);
     const title = {
       qa: 'AI 写作问答',
       review: '作文批改建议',
@@ -235,6 +304,8 @@ async function handleChat(request, env) {
       cached: false,
       title,
       answer,
+      minChars,
+      charCount,
       sources: context,
       quota: updatedQuota
     }, 200, request);
